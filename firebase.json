@@ -1,0 +1,18 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Gourmet Feast",
+        "supportEmail": "mohammedsajeed1230@gmail.com",
+        "authorizedRedirectUris": [
+          "http://localhost",
+          "http://localhost:3000"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

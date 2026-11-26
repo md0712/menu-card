@@ -1,0 +1,56 @@
+import mongoose from 'mongoose';
+
+const settingsSchema = new mongoose.Schema(
+  {
+    restaurantName: {
+      type: String,
+      default: 'Gourmet Feast Bistro',
+      trim: true,
+    },
+    tagline: {
+      type: String,
+      default: 'Fresh Flavors, Memorable Moments',
+      trim: true,
+    },
+    whatsappNumber: {
+      type: String,
+      default: '919498501925',
+      trim: true,
+    },
+    currencySymbol: {
+      type: String,
+      default: '₹',
+    },
+    taxRate: {
+      type: Number,
+      default: 5,
+    },
+    serviceCharge: {
+      type: Number,
+      default: 20,
+    },
+    tableCount: {
+      type: Number,
+      default: 20,
+    },
+    address: {
+      type: String,
+      default: '124 Park Avenue, Food Street, City Center',
+    },
+    openingHours: {
+      type: String,
+      default: '11:00 AM - 11:30 PM',
+    },
+    upiId: {
+      type: String,
+      default: 'gourmetfeast@upi',
+    },
+    isTakingOrders: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { timestamps: true }
+);
+
+export const SettingsModel = mongoose.model('Settings', settingsSchema);

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" fill="none">
+  <rect width="50" height="50" y="5" rx="14" fill="#ea580c" />
+  <text x="25" y="36" font-size="28" text-anchor="middle">🍽️</text>
+  <text x="65" y="38" font-family="sans-serif" font-weight="900" font-size="24" fill="#0f172a">Gourmet<tspan fill="#f97316">Feast</tspan></text>
+</svg>

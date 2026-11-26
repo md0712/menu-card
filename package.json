@@ -1,0 +1,13 @@
+{
+  "name": "digital-menu-root",
+  "version": "1.0.0",
+  "description": "Full-stack Digital Restaurant Menu with Table QR, WhatsApp Ordering & Admin CMS",
+  "scripts": {
+    "start:frontend": "npm run dev --prefix frontend",
+    "start:backend": "npm run dev --prefix backend",
+    "build:frontend": "npm run build --prefix frontend"
+  },
+  "keywords": ["digital-menu", "restaurant", "qr-ordering", "whatsapp", "pos", "firebase"],
+  "author": "",
+  "license": "MIT"
+}

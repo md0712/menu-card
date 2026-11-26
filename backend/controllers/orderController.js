@@ -1,0 +1,104 @@
+import { OrderModel } from '../models/Order.js';
+import { isConnectedToMongo } from '../config/database.js';
+import { generateOrderId } from '../utils/generateOrderId.js';
+import { notificationService } from '../services/notificationService.js';
+
+let inMemoryOrders = [];
+
+export const createOrder = async (req, res) => {
+  try {
+    const {
+      customerName,
+      customerPhone,
+      tableNumber,
+      orderType,
+      items,
+      specialInstructions,
+      subTotal,
+      taxAmount,
+      serviceCharge,
+      grandTotal,
+      paymentMethod,
+    } = req.body;
+
+    if (!items || items.length === 0) {
+      return res.status(400).json({ error: 'Order must contain at least one item' });
+    }
+
+    const uniqueId = generateOrderId();
+
+    const orderData = {
+      orderId: uniqueId,
+      customerName: customerName || 'Guest Diner',
+      customerPhone: customerPhone || '',
+      tableNumber: tableNumber || '1',
+      orderType: orderType || 'dine_in',
+      items,
+      specialInstructions: specialInstructions || '',
+      subTotal: Number(subTotal),
+      taxAmount: Number(taxAmount || 0),
+      serviceCharge: Number(serviceCharge || 0),
+      grandTotal: Number(grandTotal),
+      status: 'pending',
+      paymentMethod: paymentMethod || 'Counter',
+      paymentStatus: paymentMethod === 'Counter' ? 'unpaid' : 'paid',
+      createdAt: new Date().toISOString(),
+    };
+
+    let savedOrder;
+
+    if (isConnectedToMongo) {
+      savedOrder = await OrderModel.create(orderData);
+    } else {
+      savedOrder = { ...orderData, id: uniqueId };
+      inMemoryOrders.unshift(savedOrder);
+    }
+
+    notificationService.notifyKitchen(savedOrder);
+    res.status(201).json(savedOrder);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const getOrders = async (req, res) => {
+  try {
+    if (isConnectedToMongo) {
+      const orders = await OrderModel.find().sort({ createdAt: -1 });
+      return res.json(orders);
+    }
+    res.json(inMemoryOrders);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const updateOrderStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (isConnectedToMongo) {
+      const updated = await OrderModel.findOneAndUpdate(
+        { $or: [{ orderId: id }, { _id: id }] },
+        { status },
+        { new: true }
+      );
+      if (updated) {
+        notificationService.notifyCustomer(updated, status);
+        return res.json(updated);
+      }
+    }
+
+    const order = inMemoryOrders.find((o) => o.id === id || o.orderId === id);
+    if (order) {
+      order.status = status;
+      notificationService.notifyCustomer(order, status);
+      return res.json(order);
+    }
+
+    res.status(404).json({ error: 'Order not found' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
