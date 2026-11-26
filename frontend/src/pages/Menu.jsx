@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, ShoppingBag, X } from 'lucide-react';
+import { Search, ShoppingBag, X, ArrowUpDown } from 'lucide-react';
 import { api } from '../services/api';
 import FoodCard from '../components/FoodCard';
 import CategoryList from '../components/CategoryList';
@@ -83,50 +83,69 @@ export default function Menu() {
               )}
             </div>
 
-            {/* Diet Filter & Sort Controls Row on Mobile */}
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-between">
-              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-1 sm:flex-none">
+            {/* Diet Filter & Sort Controls Row */}
+            <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5">
+              <div className="flex items-center gap-1.5 shrink-0">
+                {/* All */}
                 <button
                   type="button"
                   onClick={() => setDietFilter('all')}
-                  className={`flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
-                    dietFilter === 'all' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500'
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                    dietFilter === 'all'
+                      ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                   }`}
                 >
                   All
                 </button>
+
+                {/* Pure Veg */}
                 <button
                   type="button"
                   onClick={() => setDietFilter('veg')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
-                    dietFilter === 'veg' ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600'
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                    dietFilter === 'veg'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-500 ring-1 ring-emerald-500 shadow-xs'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-300"></span>
-                  Veg
+                  <span className="w-3.5 h-3.5 rounded border border-emerald-600 flex items-center justify-center p-0.5 bg-white shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+                  </span>
+                  <span>Veg</span>
                 </button>
+
+                {/* Non-Veg */}
                 <button
                   type="button"
                   onClick={() => setDietFilter('nonveg')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
-                    dietFilter === 'nonveg' ? 'bg-rose-600 text-white shadow-xs' : 'text-gray-600'
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                    dietFilter === 'nonveg'
+                      ? 'bg-rose-50 text-rose-800 border-rose-500 ring-1 ring-rose-500 shadow-xs'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-rose-300 hover:bg-rose-50/40'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-rose-300"></span>
-                  Non-Veg
+                  <span className="w-3.5 h-3.5 rounded border border-rose-600 flex items-center justify-center p-0.5 bg-white shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
+                  </span>
+                  <span>Non-Veg</span>
                 </button>
               </div>
 
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="px-2.5 py-2 rounded-xl border border-gray-200 bg-gray-50/70 text-xs font-bold text-gray-700 focus:outline-none min-h-[40px]"
-              >
-                <option value="popular">Recommended</option>
-                <option value="rating">Top Rated (★)</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </select>
+              {/* Sort Selector */}
+              <div className="relative shrink-0">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="pl-3 pr-8 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:border-gray-300 focus:outline-none focus:border-brand-500 min-h-[36px] appearance-none cursor-pointer shadow-2xs"
+                >
+                  <option value="popular">Recommended</option>
+                  <option value="rating">Top Rated (★)</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+                <ArrowUpDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
           </div>
 
