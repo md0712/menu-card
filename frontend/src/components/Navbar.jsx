@@ -222,130 +222,190 @@ export default function Navbar() {
           />
 
           {/* Drawer content */}
-          <div className="relative w-4/5 max-w-xs bg-white h-full shadow-2xl flex flex-col justify-between p-5 z-10 animate-in slide-in-from-left duration-200">
-            <div className="space-y-6">
-              {/* Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-brand-500 text-white flex items-center justify-center">
-                    <UtensilsCrossed className="w-4 h-4" />
+          <div className="relative w-4/5 max-w-xs bg-white h-full shadow-2xl flex flex-col justify-between p-5 z-10 animate-in slide-in-from-left duration-200 overflow-y-auto">
+            <div className="space-y-5">
+              
+              {/* 1. Header */}
+              <div className="flex items-center justify-between pb-3.5 border-b border-gray-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+                    <UtensilsCrossed className="w-5 h-5" />
                   </div>
-                  <span className="font-black text-gray-900 text-base">Gourmet Feast</span>
+                  <div>
+                    <span className="font-black text-gray-900 text-base tracking-tight block leading-tight">
+                      Gourmet<span className="text-brand-500">Feast</span>
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-medium">Digital Menu & Ordering</span>
+                  </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="p-2 text-gray-400 hover:text-gray-700 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"
+                  className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors"
+                  aria-label="Close Navigation"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* User Account Bar in Mobile Drawer */}
-              <div className="p-3 bg-brand-50/60 rounded-2xl border border-brand-100 flex items-center justify-between">
-                {currentUser ? (
+              {/* 2. User Authentication Card */}
+              {currentUser ? (
+                <div className="p-3.5 bg-gradient-to-br from-brand-50/70 to-amber-50/40 rounded-2xl border border-brand-100/80 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {currentUser.photoURL ? (
-                      <img src={currentUser.photoURL} alt="profile" className="w-9 h-9 rounded-full object-cover border border-white" />
+                      <img
+                        src={currentUser.photoURL}
+                        alt="profile"
+                        className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-xs"
+                      />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-brand-500 text-white font-bold flex items-center justify-center text-xs">
+                      <div className="w-10 h-10 rounded-full bg-brand-500 text-white font-extrabold flex items-center justify-center text-sm shadow-xs">
                         {currentUser.displayName ? currentUser.displayName[0].toUpperCase() : 'U'}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="font-black text-xs text-gray-900 truncate">{currentUser.displayName || 'Customer'}</p>
-                      <p className="text-[10px] text-gray-500 truncate">{currentUser.email || currentUser.phoneNumber}</p>
+                      <p className="font-black text-xs text-gray-900 truncate">
+                        {currentUser.displayName || 'Customer'}
+                      </p>
+                      <p className="text-[10px] text-gray-500 truncate">
+                        {currentUser.email || currentUser.phoneNumber}
+                      </p>
                     </div>
                   </div>
-                ) : (
                   <button
-                    onClick={() => {
-                      setMobileDrawerOpen(false);
-                      setAuthModalOpen(true);
-                    }}
-                    className="w-full py-2 px-3 rounded-xl bg-brand-500 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 min-h-[38px]"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>Sign In (Email / Google / Phone)</span>
-                  </button>
-                )}
-
-                {currentUser && (
-                  <button
+                    type="button"
                     onClick={logout}
-                    className="p-1.5 text-gray-400 hover:text-rose-600 rounded-lg shrink-0"
+                    className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0"
                     title="Sign Out"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-center">
+                  <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black text-gray-900">Welcome Diner!</h4>
+                    <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                      Sign in for 1-click orders and saved favorites
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileDrawerOpen(false);
+                      setAuthModalOpen(true);
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-1.5"
+                  >
+                    <span>Sign In / Create Account</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 3. Dining Mode & Table Configuration */}
+              <div className="p-3.5 bg-gray-50/90 rounded-2xl border border-gray-200/80 space-y-2.5">
+                <span className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider block">
+                  Dining Preference
+                </span>
+
+                {/* Segmented Switch: Dine In vs Takeaway */}
+                <div className="grid grid-cols-2 gap-1 p-1 bg-white rounded-xl border border-gray-200/80">
+                  <button
+                    type="button"
+                    onClick={() => setOrderType('dine_in')}
+                    className={`py-1.5 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
+                      orderType === 'dine_in'
+                        ? 'bg-brand-500 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <span>🍽️ Dine-In</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOrderType('takeaway')}
+                    className={`py-1.5 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
+                      orderType === 'takeaway'
+                        ? 'bg-brand-500 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <span>🛍️ Takeaway</span>
+                  </button>
+                </div>
+
+                {/* Table selector for Dine-in */}
+                {orderType === 'dine_in' ? (
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <span className="font-bold text-gray-700">Assigned Table:</span>
+                    <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-gray-200 shadow-2xs">
+                      <span className="font-black text-brand-600 text-xs">#</span>
+                      <input
+                        type="text"
+                        value={tableNumber}
+                        onChange={(e) => setTableNumber(e.target.value)}
+                        className="w-10 text-center font-black text-gray-900 bg-transparent focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-gray-500 pt-1 text-center font-medium">
+                    ✓ Self-pickup at counter (no table number needed)
+                  </p>
                 )}
               </div>
 
-              {/* Table Configuration in Drawer */}
-              <div className="p-3 bg-gray-50 rounded-2xl border border-gray-200 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-gray-600">Assigned Table:</span>
-                  <div className="flex items-center gap-1 font-black text-brand-600 bg-white px-2 py-1 rounded-lg border border-gray-200">
-                    <span>#</span>
-                    <input
-                      type="text"
-                      value={tableNumber}
-                      onChange={(e) => setTableNumber(e.target.value)}
-                      className="w-8 text-center bg-transparent focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-1 pt-1">
-                  <button
-                    onClick={() => setOrderType('dine_in')}
-                    className={`py-1.5 rounded-lg font-bold text-[11px] text-center border transition-all ${
-                      orderType === 'dine_in' ? 'bg-brand-500 text-white border-brand-500' : 'bg-white text-gray-600 border-gray-200'
-                    }`}
-                  >
-                    Dine In
-                  </button>
-                  <button
-                    onClick={() => setOrderType('takeaway')}
-                    className={`py-1.5 rounded-lg font-bold text-[11px] text-center border transition-all ${
-                      orderType === 'takeaway' ? 'bg-brand-500 text-white border-brand-500' : 'bg-white text-gray-600 border-gray-200'
-                    }`}
-                  >
-                    Takeaway
-                  </button>
-                </div>
-              </div>
-
-              {/* Navigation Links */}
-              <nav className="space-y-1 text-sm font-bold text-gray-700">
+              {/* 4. Navigation Links */}
+              <nav className="space-y-1.5 text-xs font-bold text-gray-700 pt-1">
                 <Link
                   to="/"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-brand-50 hover:text-brand-600 transition-colors min-h-[48px]"
+                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all min-h-[46px] ${
+                    location.pathname === '/'
+                      ? 'bg-brand-50 text-brand-600 font-black'
+                      : 'hover:bg-gray-100 text-gray-700'
+                  }`}
                 >
-                  <HomeIcon className="w-5 h-5 text-gray-400" />
+                  <HomeIcon className="w-4 h-4 shrink-0" />
                   <span>Home</span>
                 </Link>
 
                 <Link
                   to="/menu"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-brand-50 hover:text-brand-600 transition-colors min-h-[48px]"
+                  className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all min-h-[46px] ${
+                    location.pathname === '/menu'
+                      ? 'bg-brand-50 text-brand-600 font-black'
+                      : 'hover:bg-gray-100 text-gray-700'
+                  }`}
                 >
-                  <BookOpen className="w-5 h-5 text-gray-400" />
-                  <span>Explore Full Menu</span>
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Explore Full Menu</span>
+                  </div>
+                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-extrabold">
+                    Dishes
+                  </span>
                 </Link>
 
                 <Link
                   to="/wishlist"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:text-brand-600 transition-colors min-h-[48px]"
+                  className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all min-h-[46px] ${
+                    location.pathname === '/wishlist'
+                      ? 'bg-brand-50 text-brand-600 font-black'
+                      : 'hover:bg-gray-100 text-gray-700'
+                  }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Heart className="w-5 h-5 text-gray-400" />
-                    <span>Favorites</span>
+                    <Heart className="w-4 h-4 shrink-0" />
+                    <span>Saved Favorites</span>
                   </div>
                   {wishlistCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black">
                       {wishlistCount}
                     </span>
                   )}
@@ -354,14 +414,18 @@ export default function Navbar() {
                 <Link
                   to="/cart"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:text-brand-600 transition-colors min-h-[48px]"
+                  className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all min-h-[46px] ${
+                    location.pathname === '/cart'
+                      ? 'bg-brand-50 text-brand-600 font-black'
+                      : 'hover:bg-gray-100 text-gray-700'
+                  }`}
                 >
                   <div className="flex items-center gap-3">
-                    <ShoppingBag className="w-5 h-5 text-gray-400" />
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>Order Cart</span>
                   </div>
                   {totalItemsCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-brand-500 text-white text-xs font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-brand-500 text-white text-[11px] font-black">
                       {totalItemsCount}
                     </span>
                   )}
@@ -369,15 +433,20 @@ export default function Navbar() {
               </nav>
             </div>
 
-            {/* Bottom Admin Link */}
-            <div className="pt-4 border-t border-gray-100">
+            {/* 5. Bottom Staff / Admin Console */}
+            <div className="pt-4 border-t border-gray-100 mt-4">
               <Link
                 to="/admin/dashboard"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-gray-900 p-2 rounded-xl hover:bg-gray-100 min-h-[44px]"
+                className="flex items-center gap-2.5 text-xs font-bold text-gray-500 hover:text-gray-900 p-2.5 rounded-xl hover:bg-gray-50 transition-colors min-h-[44px]"
               >
-                <ShieldCheck className="w-4 h-4 text-brand-600" />
-                <span>Admin & Kitchen Console</span>
+                <div className="w-7 h-7 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-brand-600" />
+                </div>
+                <div>
+                  <span className="block text-gray-900 font-extrabold text-[11px]">Staff & Admin Portal</span>
+                  <span className="text-[10px] text-gray-400">Kitchen & order management</span>
+                </div>
               </Link>
             </div>
           </div>
