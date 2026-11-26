@@ -390,7 +390,6 @@ export const api = {
     if (db) {
       try {
         await setDoc(doc(db, 'orders', uniqueId), newOrder);
-        console.log('🔥 Order saved directly to Firebase Firestore:', uniqueId);
       } catch (err) {
         console.warn('Firestore write notice:', err.message);
       }

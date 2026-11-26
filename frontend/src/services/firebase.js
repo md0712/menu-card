@@ -29,14 +29,11 @@ try {
     isSupported().then((supported) => {
       if (supported) {
         analytics = getAnalytics(app);
-        console.log("📈 Firebase Analytics initialized (Measurement ID:", firebaseConfig.measurementId, ")");
       }
     }).catch(() => {});
   }
-
-  console.log("🔥 Connected to Firebase Firestore project:", firebaseConfig.projectId);
 } catch (error) {
-  console.warn("⚠️ Firebase initialization notice:", error.message);
+  // Silent fallback
 }
 
 export { app, db, auth, analytics };
