@@ -183,7 +183,7 @@ export const api = {
       try {
         const snap = await Promise.race([
           getDocs(collection(db, 'menu')),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
         ]);
         if (snap && !snap.empty) {
           const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -292,7 +292,7 @@ export const api = {
       try {
         const snap = await Promise.race([
           getDocs(collection(db, 'categories')),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
         ]);
         if (snap && !snap.empty) {
           const cats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -441,7 +441,7 @@ export const api = {
       try {
         const snap = await Promise.race([
           getDocs(collection(db, 'settings')),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
         ]);
         if (snap && !snap.empty) {
           const data = snap.docs[0].data();
