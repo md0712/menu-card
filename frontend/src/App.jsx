@@ -27,8 +27,7 @@ import AuthModal from './components/AuthModal';
 
 function AppContent() {
   const location = useLocation();
-  const isAdminPath = location.pathname.startsWith('/admin');
-  const isMenuPage = location.pathname === '/menu';
+  const isHomePage = location.pathname === '/';
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -91,7 +90,8 @@ function AppContent() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {!isAdminPath && !isMenuPage && <Footer />}
+      {/* Footer displayed ONLY on the Home page */}
+      {isHomePage && <Footer />}
     </div>
   );
 }
