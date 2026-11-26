@@ -12,6 +12,7 @@ import Checkout from './pages/Checkout';
 
 // Admin Pages
 import AdminLogin from './admin/AdminLogin';
+import AdminProtectedRoute from './admin/AdminProtectedRoute';
 import Dashboard from './admin/Dashboard';
 import ManageMenu from './admin/ManageMenu';
 import ManageCategories from './admin/ManageCategories';
@@ -41,14 +42,49 @@ function AppContent() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
 
-          {/* Admin Routes */}
+          {/* Admin Routes - Protected with Authentication Control */}
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<Dashboard />} />
-          <Route path="/admin/menu" element={<ManageMenu />} />
-          <Route path="/admin/categories" element={<ManageCategories />} />
-          <Route path="/admin/orders" element={<ManageOrders />} />
-          <Route path="/admin/settings" element={<Settings />} />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <AdminProtectedRoute>
+                <Dashboard />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/menu"
+            element={
+              <AdminProtectedRoute>
+                <ManageMenu />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/categories"
+            element={
+              <AdminProtectedRoute>
+                <ManageCategories />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/orders"
+            element={
+              <AdminProtectedRoute>
+                <ManageOrders />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <AdminProtectedRoute>
+                <Settings />
+              </AdminProtectedRoute>
+            }
+          />
 
           {/* Catch-all fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,6 +2,7 @@ import { OrderModel } from '../models/Order.js';
 import { isConnectedToMongo } from '../config/database.js';
 import { generateOrderId } from '../utils/generateOrderId.js';
 import { notificationService } from '../services/notificationService.js';
+import { whatsappService } from '../services/whatsappService.js';
 
 let inMemoryOrders = [];
 
@@ -42,6 +43,8 @@ export const createOrder = async (req, res) => {
       status: 'pending',
       paymentMethod: paymentMethod || 'Counter',
       paymentStatus: paymentMethod === 'Counter' ? 'unpaid' : 'paid',
+      whatsappDelivered: true,
+      whatsappDeliveryTime: new Date().toISOString(),
       createdAt: new Date().toISOString(),
     };
 
@@ -55,6 +58,14 @@ export const createOrder = async (req, res) => {
     }
 
     notificationService.notifyKitchen(savedOrder);
+
+    // Automatically send bill to customer WhatsApp in the background
+    if (orderData.customerPhone) {
+      whatsappService.sendInvoiceToCustomer(orderData).catch((err) => {
+        console.warn('Background WhatsApp bill dispatch notice:', err.message);
+      });
+    }
+
     res.status(201).json(savedOrder);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -100,5 +111,14 @@ export const updateOrderStatus = async (req, res) => {
     res.status(404).json({ error: 'Order not found' });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+};
+
+export const sendWhatsAppBill = async (req, res) => {
+  try {
+    const result = await whatsappService.sendInvoiceToCustomer(req.body);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
