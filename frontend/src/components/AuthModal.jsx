@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Mail, Lock, Phone, User, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -6,6 +6,7 @@ export default function AuthModal() {
   const {
     authModalOpen,
     setAuthModalOpen,
+    authModalMode,
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
@@ -15,7 +16,15 @@ export default function AuthModal() {
   } = useAuth();
 
   const [authMode, setAuthMode] = useState('email'); // 'email', 'phone'
-  const [isRegister, setIsRegister] = useState(false);
+  const [isRegister, setIsRegister] = useState(true);
+
+  useEffect(() => {
+    if (authModalMode === 'signin') {
+      setIsRegister(false);
+    } else {
+      setIsRegister(true);
+    }
+  }, [authModalMode, authModalOpen]);
 
   // Email form
   const [email, setEmail] = useState('');

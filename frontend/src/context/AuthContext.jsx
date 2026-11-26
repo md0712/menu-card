@@ -19,6 +19,17 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState('signup'); // 'signup' or 'signin'
+
+  const openSignUpModal = () => {
+    setAuthModalMode('signup');
+    setAuthModalOpen(true);
+  };
+
+  const openSignInModal = () => {
+    setAuthModalMode('signin');
+    setAuthModalOpen(true);
+  };
 
   useEffect(() => {
     if (!auth) {
@@ -115,6 +126,10 @@ export const AuthProvider = ({ children }) => {
         loading,
         authModalOpen,
         setAuthModalOpen,
+        authModalMode,
+        setAuthModalMode,
+        openSignUpModal,
+        openSignInModal,
         loginWithEmail,
         registerWithEmail,
         loginWithGoogle,

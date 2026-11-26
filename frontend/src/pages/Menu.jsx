@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import FoodCard from '../components/FoodCard';
 import CategoryList from '../components/CategoryList';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 
 export default function Menu() {
@@ -16,6 +17,14 @@ export default function Menu() {
   const [loading, setLoading] = useState(true);
 
   const { totalItemsCount, subTotal } = useCart();
+  const { currentUser, loading: authLoading, openSignUpModal } = useAuth();
+
+  // Step 1: When arriving at Menu, automatically pop up Sign Up for guest customers
+  useEffect(() => {
+    if (!authLoading && !currentUser) {
+      openSignUpModal();
+    }
+  }, [authLoading, currentUser]);
 
   useEffect(() => {
     async function fetchMenu() {
