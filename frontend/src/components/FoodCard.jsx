@@ -1,21 +1,27 @@
-import React from 'react';
-import { Heart, Plus, Minus, Star, Flame } from 'lucide-react';
+import React, { useState } from 'react';
+import { Heart, Plus, Minus, Star, Flame, Eye } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import FoodDetailModal from './FoodDetailModal';
 
 export default function FoodCard({ item }) {
   const { cart, addToCart, updateQuantity } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const cartItem = cart.find((i) => i.id === item.id || i.id === item._id);
   const quantityInCart = cartItem ? cartItem.quantity : 0;
   const wishlisted = isWishlisted(item.id || item._id);
 
   return (
-    <div className="group relative bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs hover:shadow-lg hover:border-brand-200 transition-all duration-200 flex flex-col overflow-hidden w-full">
-      
-      {/* Food Image Container */}
-      <div className="relative h-44 sm:h-48 md:h-52 w-full overflow-hidden bg-gray-100">
+    <>
+      <div
+        onClick={() => setIsDetailOpen(true)}
+        className="group relative bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs hover:shadow-lg hover:border-brand-200 transition-all duration-200 flex flex-col overflow-hidden w-full cursor-pointer"
+      >
+        
+        {/* Food Image Container */}
+        <div className="relative h-44 sm:h-48 md:h-52 w-full overflow-hidden bg-gray-100">
         <img
           src={item.image}
           alt={item.name}
@@ -114,10 +120,16 @@ export default function FoodCard({ item }) {
           {/* Add to cart / Quantity buttons - Mobile Touch Target Friendly */}
           {item.available ? (
             quantityInCart > 0 ? (
-              <div className="flex items-center gap-1.5 bg-brand-50 border border-brand-200 rounded-xl p-0.5 shadow-xs">
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1.5 bg-brand-50 border border-brand-200 rounded-xl p-0.5 shadow-xs"
+              >
                 <button
                   type="button"
-                  onClick={() => updateQuantity(item.id || item._id, quantityInCart - 1)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateQuantity(item.id || item._id, quantityInCart - 1);
+                  }}
                   className="w-8 h-8 rounded-lg bg-white text-brand-700 flex items-center justify-center shadow-xs hover:bg-brand-500 hover:text-white transition-colors active:scale-95 min-w-[32px] min-h-[32px]"
                   aria-label="Decrease quantity"
                 >
@@ -128,7 +140,10 @@ export default function FoodCard({ item }) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => addToCart(item, 1)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToCart(item, 1);
+                  }}
                   className="w-8 h-8 rounded-lg bg-brand-500 text-white flex items-center justify-center shadow-xs hover:bg-brand-600 transition-colors active:scale-95 min-w-[32px] min-h-[32px]"
                   aria-label="Increase quantity"
                 >
@@ -138,7 +153,10 @@ export default function FoodCard({ item }) {
             ) : (
               <button
                 type="button"
-                onClick={() => addToCart(item, 1)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  addToCart(item, 1);
+                }}
                 className="flex items-center justify-center gap-1 px-3 sm:px-4 py-2 rounded-xl bg-gray-900 hover:bg-brand-500 text-white text-xs font-bold transition-all shadow-xs active:scale-95 min-h-[36px]"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -151,5 +169,13 @@ export default function FoodCard({ item }) {
         </div>
       </div>
     </div>
+
+    {/* Dish Details "Show More" Modal */}
+    <FoodDetailModal
+      item={item}
+      isOpen={isDetailOpen}
+      onClose={() => setIsDetailOpen(false)}
+    />
+  </>
   );
 }
