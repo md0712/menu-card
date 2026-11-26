@@ -42,6 +42,11 @@ app.get('/api/health', (req, res) => {
 // Global error handler
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`🚀 Automated Digital Menu API running on http://localhost:${PORT}`);
-});
+// Start server listener if running directly (standalone mode)
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Automated Digital Menu API running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
