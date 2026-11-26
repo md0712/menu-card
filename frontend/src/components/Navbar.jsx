@@ -48,7 +48,7 @@ export default function Navbar() {
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors">
+                    <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors whitespace-nowrap">
                       Gourmet<span className="text-brand-500">Feast</span>
                     </span>
                     <span className="hidden xs:inline-block text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-50 text-brand-600 border border-brand-200">
@@ -60,9 +60,9 @@ export default function Navbar() {
               </Link>
             </div>
 
-            {/* Center: Table & Dining Mode Pill (Responsive: visible on mobile & desktop) */}
+            {/* Center: Table & Dining Mode Pill (Hidden on mobile to ensure clean spacing, visible on desktop/tablet) */}
             {!isAdminRoute && (
-              <div className="flex items-center gap-1 sm:gap-2 bg-gray-100/80 p-1 sm:p-1.5 rounded-full border border-gray-200/80 text-xs">
+              <div className="hidden md:flex items-center gap-1 sm:gap-2 bg-gray-100/80 p-1 sm:p-1.5 rounded-full border border-gray-200/80 text-xs">
                 {/* Table selector */}
                 <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white shadow-xs font-semibold text-gray-800">
                   <Table className="w-3.5 h-3.5 text-brand-600 shrink-0" />
