@@ -2,8 +2,10 @@ import { SettingsModel } from '../models/Settings.js';
 import { isConnectedToMongo } from '../config/database.js';
 
 let inMemorySettings = {
-  restaurantName: 'Gourmet Feast Bistro',
-  tagline: 'Fresh Flavors, Memorable Moments',
+  shopName: 'The Wowffles',
+  logo: '/the-wowffles-logo.jpg',
+  restaurantName: 'The Wowffles',
+  tagline: 'WAFFLES • PANCAKES • BOWL CAKES • MORE',
   whatsappNumber: '919498501925',
   currencySymbol: '₹',
   taxRate: 5,
@@ -11,7 +13,7 @@ let inMemorySettings = {
   tableCount: 20,
   address: '124 Park Avenue, Food Street, City Center',
   openingHours: '11:00 AM - 11:30 PM',
-  upiId: 'gourmetfeast@upi',
+  upiId: 'thewowffles@upi',
   isTakingOrders: true,
 };
 

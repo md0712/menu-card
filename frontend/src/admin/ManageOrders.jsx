@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, RefreshCw, Utensils } from 'lucide-react';
+import { Printer, RefreshCw, Utensils, Receipt } from 'lucide-react';
 import { api } from '../services/api';
 import AdminNavbar from './AdminNavbar';
+import { printCustomerBill } from '../utils/billPrinter';
 
 export default function ManageOrders() {
   const [orders, setOrders] = useState([]);
   const [filterStatus, setFilterStatus] = useState('all');
+  const [settings, setSettings] = useState({});
 
   useEffect(() => {
     loadOrders();
+    api.getSettings().then((s) => s && setSettings(s)).catch(() => {});
     const interval = setInterval(loadOrders, 4000);
     return () => clearInterval(interval);
   }, []);
@@ -217,13 +220,25 @@ export default function ManageOrders() {
                     </button>
                   </div>
 
-                  <button
-                    onClick={() => handlePrintKOT(order)}
-                    className="w-full py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5 min-h-[40px]"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print Kitchen Slip (KOT)</span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      onClick={() => handlePrintKOT(order)}
+                      className="py-2 px-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 min-h-[40px]"
+                      title="Print KOT for Kitchen Staff"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-gray-500" />
+                      <span>Print KOT</span>
+                    </button>
+
+                    <button
+                      onClick={() => printCustomerBill(order, settings)}
+                      className="py-2 px-2 rounded-xl bg-gray-900 hover:bg-black text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-colors min-h-[40px]"
+                      title="Print Official Customer Bill Receipt"
+                    >
+                      <Receipt className="w-3.5 h-3.5 text-brand-400" />
+                      <span>Print Bill</span>
+                    </button>
+                  </div>
                 </div>
 
               </div>

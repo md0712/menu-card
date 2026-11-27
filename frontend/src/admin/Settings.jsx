@@ -1,37 +1,115 @@
-import React, { useState, useEffect } from 'react';
-import { Save, QrCode, Phone, Store, Check, Download } from 'lucide-react';
-import { api } from '../services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Save,
+  QrCode,
+  Phone,
+  Store,
+  Check,
+  Download,
+  Upload,
+  Image as ImageIcon,
+  Trash2,
+  Sparkles,
+  Receipt,
+  UtensilsCrossed,
+  Eye,
+  RefreshCw,
+  Globe
+} from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 import AdminNavbar from './AdminNavbar';
 
 export default function Settings() {
-  const [settings, setSettings] = useState({
-    restaurantName: '',
-    tagline: '',
-    whatsappNumber: '',
+  const { settings: globalSettings, updateSettings } = useSettings();
+  
+  const [formData, setFormData] = useState({
+    shopName: 'Gourmet Feast',
+    restaurantName: 'Gourmet Feast',
+    logo: '',
+    tagline: 'Digital QR & WhatsApp Ordering',
+    whatsappNumber: '919498501925',
     currencySymbol: '₹',
     taxRate: 5,
+    serviceCharge: 20,
     tableCount: 20,
-    address: '',
-    openingHours: '',
-    upiId: ''
+    address: '124 Park Avenue, Food Street, City Center',
+    openingHours: '11:00 AM - 11:30 PM',
+    upiId: 'gourmetfeast@upi'
   });
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [selectedTableQR, setSelectedTableQR] = useState('1');
+  const [logoInputMode, setLogoInputMode] = useState('upload'); // 'upload' | 'url'
+  const fileInputRef = useRef(null);
 
+  // Sync initial form data from globalSettings
   useEffect(() => {
-    async function load() {
-      const data = await api.getSettings();
-      setSettings(data);
+    if (globalSettings) {
+      const canonicalName = globalSettings.shopName || globalSettings.restaurantName || 'Gourmet Feast';
+      setFormData({
+        ...globalSettings,
+        shopName: canonicalName,
+        restaurantName: canonicalName,
+        logo: globalSettings.logo || ''
+      });
     }
-    load();
-  }, []);
+  }, [globalSettings]);
+
+  // Handle image file upload (convert to Base64 data URL)
+  const handleLogoFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file (PNG, JPG, SVG, WebP).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image file size is too large. Please select an image under 5MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64Url = event.target.result;
+      setFormData((prev) => ({
+        ...prev,
+        logo: base64Url
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogo = () => {
+    setFormData((prev) => ({
+      ...prev,
+      logo: ''
+    }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await api.updateSettings(settings);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setSaving(true);
+    try {
+      const canonicalName = formData.shopName.trim() || formData.restaurantName.trim() || 'Gourmet Feast';
+      const payload = {
+        ...formData,
+        shopName: canonicalName,
+        restaurantName: canonicalName
+      };
+      await updateSettings(payload);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3500);
+    } catch (err) {
+      alert('Failed to save settings. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const getTableQrUrl = (tbl) => {
@@ -40,150 +118,353 @@ export default function Settings() {
     return `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(targetUrl)}`;
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50/70 pb-20">
-      
-      <AdminNavbar title="Settings & QR Standees" badge="Store Config" />
+  const activeShopName = formData.shopName || formData.restaurantName || 'Gourmet Feast';
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-4">
+  return (
+    <div className="min-h-screen bg-gray-50/70 pb-24">
+      <AdminNavbar title="Settings & Shop Branding" badge="Brand Config" />
+
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
         
+        {/* Success Toast Banner */}
         {savedSuccess && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600" />
-            <span>Settings saved successfully!</span>
+          <div className="p-4 rounded-2xl bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-between shadow-lg shadow-emerald-500/25 animate-in slide-in-from-top duration-300">
+            <div className="flex items-center gap-2.5">
+              <Check className="w-5 h-5 bg-white/20 p-1 rounded-full text-white" />
+              <span>Shop Name, Logo & Branding updated successfully across the entire app!</span>
+            </div>
+            <span className="text-[11px] font-bold bg-white/20 px-2.5 py-1 rounded-lg">
+              Live & Synced
+            </span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8">
+        <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          {/* Left: General Settings Form */}
-          <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-gray-100 shadow-xs">
-            <h2 className="font-black text-sm sm:text-base text-gray-900 mb-4 flex items-center gap-2">
-              <Store className="w-4 h-4 sm:w-5 sm:h-5 text-brand-600" />
-              General Restaurant Configuration
-            </h2>
+          {/* Left Column: Shop Name & Logo Configuration */}
+          <div className="lg:col-span-7 space-y-6">
+            
+            {/* Card 1: Shop Name & Logo Upload */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
+                  <Store className="w-5 h-5 text-brand-600" />
+                  <span>Shop Name & Brand Identity</span>
+                </h2>
+                <span className="text-[11px] font-bold text-gray-400">Updates Everywhere</span>
+              </div>
 
-            <form onSubmit={handleSave} className="space-y-3.5 text-xs">
+              {/* Shop Name Input */}
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Restaurant Name</label>
+                <label className="block text-xs font-black text-gray-800 mb-1.5">
+                  Shop / Restaurant Name <span className="text-rose-500">*</span>
+                </label>
                 <input
                   type="text"
-                  value={settings.restaurantName}
-                  onChange={(e) => setSettings({ ...settings, restaurantName: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[44px]"
+                  required
+                  value={formData.shopName}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      shopName: e.target.value,
+                      restaurantName: e.target.value
+                    })
+                  }
+                  placeholder="e.g. Gourmet Feast, Royal Dine, Pizza Hub..."
+                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[46px] shadow-2xs"
+                />
+                <p className="text-[11px] text-gray-400 mt-1.5">
+                  This shop name will appear on the top Navbar, Customer Invoices, Table QR Standees, and the Footer.
+                </p>
+              </div>
+
+              {/* Tagline / Subtitle */}
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Tagline / Slogan
+                </label>
+                <input
+                  type="text"
+                  value={formData.tagline}
+                  onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
+                  placeholder="e.g. Digital QR & WhatsApp Ordering"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[42px]"
                 />
               </div>
 
+              {/* Logo / Image Configuration */}
+              <div className="space-y-3 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-black text-gray-800">
+                    Shop Logo / Image
+                  </label>
+                  
+                  {/* Mode switch */}
+                  <div className="flex bg-gray-100 p-0.5 rounded-lg text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setLogoInputMode('upload')}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        logoInputMode === 'upload' ? 'bg-white text-brand-600 shadow-2xs' : 'text-gray-500'
+                      }`}
+                    >
+                      Upload File
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoInputMode('url')}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        logoInputMode === 'url' ? 'bg-white text-brand-600 shadow-2xs' : 'text-gray-500'
+                      }`}
+                    >
+                      Image URL
+                    </button>
+                  </div>
+                </div>
+
+                {/* Logo Preview Box & Actions */}
+                <div className="p-4 bg-gray-50/80 rounded-2xl border border-gray-200/80 flex flex-col sm:flex-row items-center gap-4">
+                  {/* Preview avatar */}
+                  <div className="w-20 h-20 rounded-2xl border-2 border-dashed border-gray-300 bg-white flex items-center justify-center p-2 relative shrink-0 shadow-xs overflow-hidden">
+                    {formData.logo ? (
+                      <img
+                        src={formData.logo}
+                        alt="Shop Logo Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <div className="text-center text-gray-400">
+                        <ImageIcon className="w-7 h-7 mx-auto mb-0.5" />
+                        <span className="text-[9px] font-bold block">No Logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload / URL Input Area */}
+                  <div className="flex-1 w-full space-y-2">
+                    {logoInputMode === 'upload' ? (
+                      <div>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          accept="image/*"
+                          onChange={handleLogoFileUpload}
+                          className="hidden"
+                          id="logo-upload-input"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label
+                            htmlFor="logo-upload-input"
+                            className="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/20 flex items-center gap-1.5 cursor-pointer active:scale-98 transition-all"
+                          >
+                            <Upload className="w-4 h-4" />
+                            <span>Choose Logo Image</span>
+                          </label>
+
+                          {formData.logo && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveLogo}
+                              className="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 flex items-center gap-1 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove Logo</span>
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-gray-400 mt-1.5">
+                          Supports PNG, JPG, SVG, WebP (max 5MB). Automatically saved & synchronized.
+                        </p>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="relative">
+                          <Globe className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="url"
+                            value={formData.logo}
+                            onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
+                            placeholder="https://example.com/logo.png"
+                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[38px]"
+                          />
+                        </div>
+                        {formData.logo && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveLogo}
+                            className="mt-1 text-[11px] text-rose-600 hover:underline font-bold"
+                          >
+                            Remove Logo
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Card 2: Contact, Address & WhatsApp Ordering */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+              <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2 pb-3 border-b border-gray-100">
+                <Phone className="w-5 h-5 text-emerald-600" />
+                <span>Order Dispatch & Location</span>
+              </h2>
+
               <div>
-                <label className="block font-bold text-gray-700 mb-1">WhatsApp Order Receiving Number (with country code)</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  WhatsApp Order Receiving Number (with country code)
+                </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    value={settings.whatsappNumber}
-                    onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
+                    value={formData.whatsappNumber}
+                    onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
                     placeholder="919498501925"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs font-mono focus:outline-none min-h-[44px]"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:outline-none min-h-[42px]"
                   />
                 </div>
                 <p className="text-[10px] text-gray-400 mt-1">
-                  Customer WhatsApp orders will be addressed and opened to this number automatically.
+                  Kitchen order notifications and bills are sent to this WhatsApp number.
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Currency Symbol</label>
-                  <input
-                    type="text"
-                    value={settings.currencySymbol}
-                    onChange={(e) => setSettings({ ...settings, currencySymbol: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 font-bold text-center text-base sm:text-xs focus:outline-none min-h-[44px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">GST Tax (%)</label>
-                  <input
-                    type="number"
-                    value={settings.taxRate}
-                    onChange={(e) => setSettings({ ...settings, taxRate: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[44px]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Total Tables</label>
-                  <input
-                    type="number"
-                    value={settings.tableCount}
-                    onChange={(e) => setSettings({ ...settings, tableCount: parseInt(e.target.value) || 1 })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[44px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">UPI ID</label>
-                  <input
-                    type="text"
-                    value={settings.upiId || ''}
-                    onChange={(e) => setSettings({ ...settings, upiId: e.target.value })}
-                    placeholder="name@upi"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 font-mono text-base sm:text-xs focus:outline-none min-h-[44px]"
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Restaurant Address</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Shop / Restaurant Address
+                </label>
                 <input
                   type="text"
-                  value={settings.address}
-                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[44px]"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  placeholder="124 Park Avenue, Food Street, City Center"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none min-h-[42px]"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-black text-xs shadow-md shadow-brand-500/25 flex items-center justify-center gap-2 min-h-[48px]"
-              >
-                <Save className="w-4 h-4" />
-                <span>Save All Settings</span>
-              </button>
-            </form>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Opening Hours</label>
+                  <input
+                    type="text"
+                    value={formData.openingHours}
+                    onChange={(e) => setFormData({ ...formData, openingHours: e.target.value })}
+                    placeholder="11:00 AM - 11:30 PM"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none min-h-[42px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">UPI ID for Payments</label>
+                  <input
+                    type="text"
+                    value={formData.upiId || ''}
+                    onChange={(e) => setFormData({ ...formData, upiId: e.target.value })}
+                    placeholder="shopname@upi"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-xs focus:outline-none min-h-[42px]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Currency</label>
+                  <input
+                    type="text"
+                    value={formData.currencySymbol}
+                    onChange={(e) => setFormData({ ...formData, currencySymbol: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-center text-xs focus:outline-none min-h-[40px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">GST Tax (%)</label>
+                  <input
+                    type="number"
+                    value={formData.taxRate}
+                    onChange={(e) => setFormData({ ...formData, taxRate: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-xs focus:outline-none min-h-[40px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Tables</label>
+                  <input
+                    type="number"
+                    value={formData.tableCount}
+                    onChange={(e) => setFormData({ ...formData, tableCount: parseInt(e.target.value) || 1 })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-xs focus:outline-none min-h-[40px]"
+                  />
+                </div>
+              </div>
+
+            </div>
+
+            {/* Save Button */}
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full py-4 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-black text-sm shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2 active:scale-98 transition-all min-h-[52px] disabled:opacity-50"
+            >
+              {saving ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <span>Saving Changes Everywhere...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" />
+                  <span>Save Shop Name, Logo & All Settings</span>
+                </>
+              )}
+            </button>
+
           </div>
 
-          {/* Right: Table QR Code Standee Generator */}
-          <div className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-gray-100 shadow-xs flex flex-col justify-between space-y-4">
-            <div>
-              <h2 className="font-black text-sm sm:text-base text-gray-900 mb-1 flex items-center gap-2">
-                <QrCode className="w-4 h-4 sm:w-5 sm:h-5 text-brand-600" />
-                Table QR Standee Generator
-              </h2>
-              <p className="text-[11px] text-gray-500 mb-4">
-                Customers scan to open menu with table automatically selected.
-              </p>
+          {/* Right Column: Table QR Standee Generator */}
+          <div className="lg:col-span-5 space-y-6">
+            
+            {/* Table QR Standee Generator */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+              <div>
+                <h2 className="font-black text-sm sm:text-base text-gray-900 mb-1 flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-brand-600" />
+                  <span>Table QR Standee</span>
+                </h2>
+                <p className="text-[11px] text-gray-500">
+                  Customers scan this standee to open {activeShopName} menu directly.
+                </p>
+              </div>
 
-              <div className="mb-4">
-                <label className="block text-xs font-bold text-gray-700 mb-1">Choose Table Number</label>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Select Table Number</label>
                 <select
                   value={selectedTableQR}
                   onChange={(e) => setSelectedTableQR(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 min-h-[42px]"
                 >
-                  {Array.from({ length: settings.tableCount || 20 }, (_, i) => i + 1).map((num) => (
+                  {Array.from({ length: formData.tableCount || 20 }, (_, i) => i + 1).map((num) => (
                     <option key={num} value={num}>Table #{num}</option>
                   ))}
                 </select>
               </div>
 
-              {/* QR Preview Card */}
+              {/* QR Preview Standee */}
               <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-brand-200 rounded-2xl p-4 text-center space-y-2">
-                <span className="text-[10px] uppercase font-extrabold text-brand-600 tracking-wider">
-                  {settings.restaurantName || 'Gourmet Feast'}
+                {formData.logo ? (
+                  <img
+                    src={formData.logo}
+                    alt="Logo"
+                    className="w-10 h-10 object-contain mx-auto rounded-md"
+                  />
+                ) : (
+                  <UtensilsCrossed className="w-6 h-6 text-brand-600 mx-auto" />
+                )}
+
+                <span className="text-[11px] uppercase font-black text-brand-600 tracking-wider block">
+                  {activeShopName}
                 </span>
                 <h3 className="text-base font-black text-gray-900">Table #{selectedTableQR}</h3>
 
@@ -191,23 +472,21 @@ export default function Settings() {
                   <img
                     src={getTableQrUrl(selectedTableQR)}
                     alt={`Table ${selectedTableQR} QR Code`}
-                    className="w-36 h-36 object-contain mx-auto"
+                    className="w-32 h-32 object-contain mx-auto"
                   />
                 </div>
 
                 <p className="text-[10px] text-gray-500 font-medium">
-                  Scan to View Menu & Order
+                  Scan to View Menu & Place Order
                 </p>
               </div>
-            </div>
 
-            <div>
               <a
                 href={getTableQrUrl(selectedTableQR)}
                 target="_blank"
                 rel="noreferrer"
                 download={`Table-${selectedTableQR}-QR.png`}
-                className="w-full py-3 px-4 rounded-xl border border-brand-500 text-brand-600 font-extrabold text-xs hover:bg-brand-50 flex items-center justify-center gap-1.5 min-h-[44px]"
+                className="w-full py-3 px-4 rounded-xl border border-brand-500 text-brand-600 font-extrabold text-xs hover:bg-brand-50 flex items-center justify-center gap-1.5 min-h-[44px] transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Open / Download Standee</span>
@@ -216,7 +495,7 @@ export default function Settings() {
 
           </div>
 
-        </div>
+        </form>
 
       </div>
     </div>

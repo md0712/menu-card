@@ -67,10 +67,10 @@ export default function Home() {
               </Link>
 
               <Link
-                to="/wishlist"
+                to="/orders"
                 className="w-full sm:w-auto px-5 sm:px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 backdrop-blur-md transition-all min-h-[48px]"
               >
-                <span>View Saved Dishes</span>
+                <span>Track Orders</span>
               </Link>
             </div>
 

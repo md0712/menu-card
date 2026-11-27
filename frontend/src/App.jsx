@@ -9,6 +9,7 @@ import Menu from './pages/Menu';
 import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
+import OrderHistory from './pages/OrderHistory';
 
 // Admin Pages
 import AdminLogin from './admin/AdminLogin';
@@ -23,8 +24,9 @@ import Settings from './admin/Settings';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { AuthProvider } from './context/AuthContext';
+import { SettingsProvider } from './context/SettingsContext';
 import AuthModal from './components/AuthModal';
-
+import CustomerProtectedRoute from './components/CustomerProtectedRoute';
 function AppContent() {
   const location = useLocation();
   const isHomePage = location.pathname === '/';
@@ -40,7 +42,16 @@ function AppContent() {
           <Route path="/menu" element={<Menu />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/orders" element={<OrderHistory />} />
+          <Route path="/track-order" element={<OrderHistory />} />
+          <Route
+            path="/checkout"
+            element={
+              <CustomerProtectedRoute>
+                <Checkout />
+              </CustomerProtectedRoute>
+            }
+          />
 
           {/* Admin Routes - Protected with Authentication Control */}
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
@@ -98,14 +109,16 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <WishlistProvider>
-          <Router>
-            <AppContent />
-          </Router>
-        </WishlistProvider>
-      </CartProvider>
-    </AuthProvider>
+    <SettingsProvider>
+      <AuthProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <Router>
+              <AppContent />
+            </Router>
+          </WishlistProvider>
+        </CartProvider>
+      </AuthProvider>
+    </SettingsProvider>
   );
 }

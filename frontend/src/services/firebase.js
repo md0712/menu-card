@@ -1,7 +1,7 @@
 // Firebase Web Client Initialization
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 
 export const firebaseConfig = {
@@ -24,6 +24,13 @@ try {
   db = getFirestore(app);
   auth = getAuth(app);
 
+  // Guarantee persistent authentication across browser refreshes and tabs
+  if (typeof window !== 'undefined' && auth) {
+    setPersistence(auth, browserLocalPersistence).catch((err) => {
+      console.warn('Firebase persistence warning:', err);
+    });
+  }
+
   // Initialize Analytics if supported in the current environment
   if (typeof window !== 'undefined') {
     isSupported().then((supported) => {
@@ -33,7 +40,7 @@ try {
     }).catch(() => {});
   }
 } catch (error) {
-  // Silent fallback
+  console.warn('Firebase initialization notice:', error);
 }
 
 export { app, db, auth, analytics };

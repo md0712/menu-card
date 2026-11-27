@@ -1,0 +1,103 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { api } from '../services/api';
+
+const SettingsContext = createContext();
+
+export const SettingsProvider = ({ children }) => {
+  const [settings, setSettings] = useState({
+    shopName: 'The Wowffles',
+    restaurantName: 'The Wowffles',
+    logo: '/the-wowffles-logo.jpg',
+    tagline: 'WAFFLES • PANCAKES • BOWL CAKES • MORE',
+    whatsappNumber: '919498501925',
+    currencySymbol: '₹',
+    taxRate: 5,
+    serviceCharge: 20,
+    tableCount: 20,
+    address: '124 Park Avenue, Food Street, City Center',
+    openingHours: '11:00 AM - 11:30 PM',
+    upiId: 'thewowffles@upi'
+  });
+  const [loading, setLoading] = useState(true);
+
+  // Load settings on boot
+  useEffect(() => {
+    refreshSettings();
+  }, []);
+
+  // Sync document title and favicon/metadata whenever shopName changes
+  useEffect(() => {
+    const brand = settings.shopName || settings.restaurantName || 'Gourmet Feast';
+    document.title = `${brand} - Digital QR & WhatsApp Ordering`;
+  }, [settings.shopName, settings.restaurantName]);
+
+  const refreshSettings = async () => {
+    try {
+      const data = await api.getSettings();
+      if (data && typeof data === 'object') {
+        const canonicalName = data.shopName || data.restaurantName || 'Gourmet Feast';
+        setSettings((prev) => ({
+          ...prev,
+          ...data,
+          shopName: canonicalName,
+          restaurantName: canonicalName,
+          logo: data.logo || ''
+        }));
+      }
+    } catch (err) {
+      console.warn('Failed to fetch settings:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateSettings = async (newFields) => {
+    try {
+      const canonicalName = newFields.shopName || newFields.restaurantName || settings.shopName || 'Gourmet Feast';
+      const merged = {
+        ...settings,
+        ...newFields,
+        shopName: canonicalName,
+        restaurantName: canonicalName
+      };
+      setSettings(merged);
+      const saved = await api.updateSettings(merged);
+      return saved;
+    } catch (err) {
+      console.error('Error updating settings:', err);
+      throw err;
+    }
+  };
+
+  return (
+    <SettingsContext.Provider
+      value={{
+        settings,
+        loading,
+        updateSettings,
+        refreshSettings
+      }}
+    >
+      {children}
+    </SettingsContext.Provider>
+  );
+};
+
+export const useSettings = () => {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) {
+    return {
+      settings: {
+        shopName: 'Gourmet Feast',
+        restaurantName: 'Gourmet Feast',
+        logo: '',
+        tagline: 'Digital QR & WhatsApp Ordering',
+        currencySymbol: '₹',
+        whatsappNumber: '919498501925'
+      },
+      updateSettings: async () => {},
+      refreshSettings: async () => {}
+    };
+  }
+  return ctx;
+};

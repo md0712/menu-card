@@ -13,11 +13,16 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useSettings } from '../context/SettingsContext';
 
 export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kitchen' }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const { settings } = useSettings();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const shopName = settings?.shopName || settings?.restaurantName || 'Gourmet Feast';
+  const shopLogo = settings?.logo || '';
 
   const handleLogout = () => {
     api.adminLogout();
@@ -50,8 +55,18 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
               </button>
 
               <div className="flex items-center gap-2">
+                {shopLogo ? (
+                  <img
+                    src={shopLogo}
+                    alt={shopName}
+                    className="w-7 h-7 rounded-lg object-contain bg-white border border-gray-200"
+                  />
+                ) : null}
                 <span className="font-black text-sm sm:text-base text-gray-900 truncate">
                   {title}
+                </span>
+                <span className="hidden sm:inline-block text-[11px] text-gray-400 font-bold">
+                  ({shopName})
                 </span>
                 {badge && (
                   <span className="hidden xs:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">

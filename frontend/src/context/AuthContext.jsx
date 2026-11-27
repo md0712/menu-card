@@ -8,7 +8,8 @@ import {
   onAuthStateChanged,
   updateProfile,
   RecaptchaVerifier,
-  signInWithPhoneNumber
+  signInWithPhoneNumber,
+  sendEmailVerification
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../services/firebase';
@@ -19,7 +20,7 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState('signup'); // 'signup' or 'signin'
+  const [authModalMode, setAuthModalMode] = useState('signin'); // 'signin' by default, or 'signup'
 
   const openSignUpModal = () => {
     setAuthModalMode('signup');
@@ -32,37 +33,59 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    const savedDemo = localStorage.getItem('digital_menu_demo_user');
+    if (savedDemo) {
+      try {
+        setCurrentUser(JSON.parse(savedDemo));
+      } catch (_) {}
+    }
+
     if (!auth) {
       setLoading(false);
       return;
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
-      if (user && db) {
-        // Sync user profile to Firestore
-        try {
-          const userRef = doc(db, 'users', user.uid);
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            await setDoc(userRef, {
-              uid: user.uid,
-              displayName: user.displayName || 'Guest Diner',
-              email: user.email || '',
-              phoneNumber: user.phoneNumber || '',
-              photoURL: user.photoURL || '',
-              createdAt: new Date().toISOString()
-            });
-          }
-        } catch (err) {
-          console.warn('Firestore user sync notice:', err.message);
-        }
+      if (user) {
+        setCurrentUser(user);
+        localStorage.removeItem('digital_menu_demo_user');
+        await syncUserProfile(user);
+      } else if (!savedDemo) {
+        setCurrentUser(null);
       }
       setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
+
+  // Sync user profile to Firestore (stores UID, verified mobile number, timestamps)
+  const syncUserProfile = async (user, additionalData = {}) => {
+    if (!user || !db) return;
+    try {
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+      const profileData = {
+        uid: user.uid,
+        phoneNumber: user.phoneNumber || '',
+        displayName: user.displayName || (user.phoneNumber ? `Diner (${user.phoneNumber.slice(-4)})` : 'Guest Diner'),
+        email: user.email || '',
+        photoURL: user.photoURL || '',
+        lastLoginAt: new Date().toISOString(),
+        ...additionalData
+      };
+
+      if (!snap.exists()) {
+        profileData.createdAt = new Date().toISOString();
+        profileData.role = 'customer';
+        await setDoc(userRef, profileData);
+      } else {
+        await setDoc(userRef, profileData, { merge: true });
+      }
+    } catch (err) {
+      console.warn('Firestore user profile sync warning:', err.message);
+    }
+  };
 
   // 1. Email & Password Sign-in
   const loginWithEmail = async (email, password) => {
@@ -77,7 +100,17 @@ export const AuthProvider = ({ children }) => {
     if (displayName) {
       await updateProfile(result.user, { displayName });
     }
+    // Optionally trigger email verification
+    try {
+      await sendEmailVerification(result.user);
+    } catch (_) {}
     return result;
+  };
+
+  const sendUserEmailVerification = async () => {
+    if (auth?.currentUser) {
+      return await sendEmailVerification(auth.currentUser);
+    }
   };
 
   // 3. Google Sign-In (Popup)
@@ -110,11 +143,34 @@ export const AuthProvider = ({ children }) => {
   };
 
   const confirmPhoneOtp = async (confirmationResult, verificationCode) => {
-    return await confirmationResult.confirm(verificationCode);
+    if (!confirmationResult) throw new Error('No active verification session found. Please request a new OTP.');
+    const result = await confirmationResult.confirm(verificationCode);
+    if (result && result.user) {
+      setCurrentUser(result.user);
+      localStorage.removeItem('digital_menu_demo_user');
+      await syncUserProfile(result.user, { authProvider: 'phone' });
+    }
+    return result;
   };
 
-  // 5. Sign Out
+  // 5. Demo / Mock Login Fallback (For instant testing when Firebase Auth methods are unconfigured)
+  const loginAsDemoUser = (name = 'Rahul Sharma (Demo)', email = 'rahul.demo@gourmetfeast.com') => {
+    const demoUser = {
+      uid: 'demo_user_' + Date.now(),
+      displayName: name,
+      email: email,
+      phoneNumber: '+919498501925',
+      photoURL: ''
+    };
+    localStorage.setItem('digital_menu_demo_user', JSON.stringify(demoUser));
+    setCurrentUser(demoUser);
+    return demoUser;
+  };
+
+  // 6. Sign Out
   const logout = async () => {
+    localStorage.removeItem('digital_menu_demo_user');
+    setCurrentUser(null);
     if (!auth) return;
     return await signOut(auth);
   };
@@ -136,6 +192,8 @@ export const AuthProvider = ({ children }) => {
         initRecaptchaVerifier,
         sendPhoneOtp,
         confirmPhoneOtp,
+        loginAsDemoUser,
+        sendUserEmailVerification,
         logout
       }}
     >

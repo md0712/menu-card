@@ -2,6 +2,15 @@ import mongoose from 'mongoose';
 
 const settingsSchema = new mongoose.Schema(
   {
+    shopName: {
+      type: String,
+      default: 'Gourmet Feast',
+      trim: true,
+    },
+    logo: {
+      type: String,
+      default: '',
+    },
     restaurantName: {
       type: String,
       default: 'Gourmet Feast Bistro',

@@ -153,8 +153,10 @@ const DEFAULT_MENU = [
 ];
 
 const DEFAULT_SETTINGS = {
-  restaurantName: 'Gourmet Feast Bistro',
-  tagline: 'Fresh Flavors, Memorable Moments',
+  shopName: 'The Wowffles',
+  logo: '/the-wowffles-logo.jpg',
+  restaurantName: 'The Wowffles',
+  tagline: 'WAFFLES • PANCAKES • BOWL CAKES • MORE',
   whatsappNumber: '919498501925',
   currencySymbol: '₹',
   taxRate: 5,
@@ -163,7 +165,7 @@ const DEFAULT_SETTINGS = {
   address: '124 Park Avenue, Food Street, City Center',
   openingHours: '11:00 AM - 11:30 PM',
   isTakingOrders: true,
-  upiId: 'gourmetfeast@upi'
+  upiId: 'thewowffles@upi'
 };
 
 const getAuthHeaders = () => {
@@ -485,9 +487,16 @@ export const api = {
   },
 
   updateSettings: async (newSettings) => {
+    const canonicalName = newSettings.shopName || newSettings.restaurantName || 'Gourmet Feast';
+    const settingsPayload = {
+      ...newSettings,
+      shopName: canonicalName,
+      restaurantName: canonicalName
+    };
+
     if (db) {
       try {
-        await setDoc(doc(db, 'settings', 'config'), newSettings);
+        await setDoc(doc(db, 'settings', 'config'), settingsPayload);
       } catch (_) {}
     }
 
@@ -495,13 +504,13 @@ export const api = {
       await fetch(`${API_BASE}/settings`, {
         method: 'PUT',
         headers: getAuthHeaders(),
-        body: JSON.stringify(newSettings),
+        body: JSON.stringify(settingsPayload),
         signal: AbortSignal.timeout(1500)
       });
     } catch (_) {}
 
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(newSettings));
-    return newSettings;
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settingsPayload));
+    return settingsPayload;
   },
 
   // Admin Auth

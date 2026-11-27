@@ -7,12 +7,17 @@ import {
   User,
   Check,
   Receipt,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Printer,
+  MessageCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { api } from '../services/api';
+import { printCustomerBill } from '../utils/billPrinter';
+import LiveOrderTracker from '../components/LiveOrderTracker';
 
 export default function Checkout() {
   const { cart, subTotal, tableNumber, orderType, specialInstructions, clearCart } = useCart();
@@ -28,6 +33,7 @@ export default function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState(null);
   const [validationError, setValidationError] = useState('');
+  const { settings } = useSettings();
 
   // Auto-fill details if user signs in while on page
   useEffect(() => {
@@ -98,7 +104,8 @@ export default function Checkout() {
       // (No manual download or manual WhatsApp opening required)
       const settings = await api.getSettings();
       const invoiceData = {
-        restaurantName: settings?.restaurantName || 'Gourmet Feast Bistro',
+        restaurantName: settings?.shopName || settings?.restaurantName || 'Gourmet Feast',
+        logo: settings?.logo || '',
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         orderId: created.orderId || created.id,
@@ -114,10 +121,14 @@ export default function Checkout() {
       await api.sendWhatsAppBill(invoiceData);
 
       // Save generated invoice with order for immediate confirmation display
-      setCompletedOrder({
+      const finalOrder = {
         ...created,
         invoice: invoiceData
-      });
+      };
+      setCompletedOrder(finalOrder);
+      try {
+        sessionStorage.setItem('guest_recent_order', JSON.stringify(finalOrder));
+      } catch (_) {}
 
       // Celebrate order confirmation
       try {
@@ -138,7 +149,7 @@ export default function Checkout() {
     const inv = completedOrder.invoice || completedOrder;
 
     return (
-      <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 to-gray-50/60 py-8 sm:py-14 px-3 sm:px-6">
+      <div className="fixed inset-0 z-[100] bg-gradient-to-b from-emerald-50/50 via-white to-gray-50/60 overflow-y-auto py-8 sm:py-12 px-3 sm:px-6">
         <div className="max-w-lg mx-auto bg-white rounded-3xl p-5 sm:p-8 border border-emerald-100 shadow-xl text-center space-y-6">
           
           {/* Success Animated Badge */}
@@ -146,7 +157,7 @@ export default function Checkout() {
             <CheckCircle2 className="w-10 h-10" />
           </div>
 
-          {/* Exact Required Success Message */}
+          {/* Success Message */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block">
               Order Confirmed & Sent to Kitchen
@@ -173,93 +184,156 @@ export default function Checkout() {
             </div>
           </div>
 
+          {/* Live Order Tracker: Stages & Visual Restaurant Map */}
+          <LiveOrderTracker
+            order={completedOrder}
+            tableNumber={completedOrder.tableNumber}
+            orderType={completedOrder.orderType}
+          />
+
           {/* Generated Official Invoice Receipt */}
-          <div className="bg-gray-50/90 rounded-2xl p-4 sm:p-5 text-left space-y-3.5 border border-gray-200 text-xs font-mono">
+          {/* Generated Official Invoice Receipt with Modern POS Format & Icons */}
+          <div className="bg-white rounded-3xl p-5 sm:p-6 text-left space-y-4 border border-gray-200/90 shadow-sm">
             
             {/* Invoice Header */}
-            <div className="border-b border-dashed border-gray-300 pb-3 text-center space-y-1 font-sans">
-              <h3 className="font-black text-sm text-gray-900 tracking-tight">
-                {inv.restaurantName || 'Gourmet Feast Bistro'}
+            <div className="border-b-2 border-dashed border-gray-200 pb-3.5 text-center space-y-1">
+              {(inv.logo || settings?.logo) ? (
+                <img
+                  src={inv.logo || settings?.logo}
+                  alt="Shop Logo"
+                  className="w-12 h-12 object-contain mx-auto mb-1.5 rounded-xl bg-white p-1 border border-gray-100 shadow-2xs"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center mx-auto mb-1.5 shadow-xs">
+                  <UtensilsCrossed className="w-5 h-5" />
+                </div>
+              )}
+              
+              <h3 className="font-black text-base sm:text-lg text-gray-900 tracking-tight leading-tight uppercase">
+                {inv.restaurantName || settings?.shopName || settings?.restaurantName || 'Gourmet Feast'}
               </h3>
-              <p className="text-[11px] text-gray-500">Official Digital Tax Invoice</p>
-              <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-gray-600 font-mono">
-                <span><b>Order ID:</b> #{completedOrder.orderId || completedOrder.id}</span>
-                <span>•</span>
-                <span>{inv.orderDateTime || 'Just now'}</span>
-              </div>
-            </div>
+              <p className="text-[11px] text-gray-500 font-medium">
+                {settings?.tagline || 'Digital QR & WhatsApp Ordering'}
+              </p>
+              <p className="text-[10px] text-gray-400">
+                📍 {settings?.address || '124 Park Avenue, Food Street'}
+              </p>
 
-            {/* Customer Details */}
-            <div className="space-y-1 py-1 font-sans text-xs">
-              <div className="flex justify-between text-gray-600">
-                <span>Customer:</span>
-                <span className="font-bold text-gray-900">{inv.customerName}</span>
-              </div>
-              <div className="flex justify-between text-gray-600">
-                <span>WhatsApp:</span>
-                <span className="font-bold text-gray-900">{inv.customerPhone}</span>
-              </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Dining Mode:</span>
-                <span className="font-bold text-gray-900">
-                  {completedOrder.orderType === 'dine_in' ? `Dine-In (Table #${completedOrder.tableNumber})` : 'Takeaway'}
+              <div className="pt-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-gray-900 text-white text-[10px] font-black uppercase tracking-wider">
+                  🧾 TAX INVOICE / CASH BILL
                 </span>
               </div>
             </div>
 
-            {/* Food Items List */}
-            <div className="border-t border-dashed border-gray-300 pt-3 space-y-2">
-              <span className="font-sans font-bold text-gray-700 text-[11px] uppercase tracking-wider block">
-                Food Items:
-              </span>
-              {completedOrder.items?.map((it, idx) => (
-                <div key={idx} className="flex justify-between items-start text-gray-800 text-xs">
-                  <div>
-                    <span className="font-bold">{it.quantity}x</span> {it.name}
-                  </div>
-                  <span className="font-bold shrink-0">₹{(it.price * it.quantity).toFixed(2)}</span>
+            {/* Order & Customer Meta Cards */}
+            <div className="bg-gray-50/80 rounded-2xl p-3.5 border border-gray-200/70 space-y-2 text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-200/60">
+                <span className="font-mono text-[11px] text-gray-500">
+                  Bill No: <b className="text-gray-900 text-xs">#{completedOrder.orderId || completedOrder.id}</b>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-brand-50 text-brand-700 border border-brand-200">
+                  {completedOrder.orderType === 'dine_in' ? `🍽️ Table #${completedOrder.tableNumber}` : '🛍️ Takeaway'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-gray-600">
+                <div>
+                  <span className="text-gray-400">👤 Guest: </span>
+                  <span className="font-bold text-gray-900">{inv.customerName}</span>
                 </div>
-              ))}
+                <div>
+                  <span className="text-gray-400">📱 Phone: </span>
+                  <span className="font-bold text-gray-900">+{inv.customerPhone}</span>
+                </div>
+                <div className="sm:col-span-2 text-[10px] text-gray-400 pt-0.5">
+                  <span>📅 Ordered: </span>
+                  <span className="font-mono text-gray-600">{inv.orderDateTime || 'Just now'}</span>
+                </div>
+              </div>
             </div>
 
-            {/* Bill Totals */}
-            <div className="border-t border-dashed border-gray-300 pt-3 space-y-1">
-              <div className="flex justify-between text-gray-600">
-                <span>Subtotal:</span>
-                <span>₹{Number(completedOrder.subTotal).toFixed(2)}</span>
+            {/* Food Items List */}
+            <div className="space-y-2 pt-1">
+              <div className="flex justify-between text-[11px] font-black uppercase tracking-wider text-gray-400 border-b border-gray-200/60 pb-1.5">
+                <span>Item Description</span>
+                <span>Amount</span>
+              </div>
+
+              <div className="space-y-2">
+                {completedOrder.items?.map((it, idx) => (
+                  <div key={idx} className="flex justify-between items-start text-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-gray-900 font-bold">
+                        <span className="text-[10px]">{it.isVeg !== false ? '🟢' : '🔴'}</span>
+                        <span>{it.name}</span>
+                      </div>
+                      <div className="text-[11px] text-gray-400 font-mono pl-4">
+                        <b className="text-brand-600">{it.quantity}</b> × ₹{Number(it.price).toFixed(0)}
+                      </div>
+                    </div>
+                    <span className="font-black text-gray-900 font-mono text-xs pt-0.5">
+                      ₹{(it.price * it.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Financial Breakdown */}
+            <div className="border-t-2 border-dashed border-gray-200 pt-3 space-y-1.5 text-xs">
+              <div className="flex justify-between text-gray-500">
+                <span>Item Subtotal</span>
+                <span className="font-mono">₹{Number(completedOrder.subTotal).toFixed(2)}</span>
               </div>
               {Number(completedOrder.taxAmount) > 0 && (
-                <div className="flex justify-between text-gray-600">
-                  <span>GST (5%):</span>
-                  <span>₹{Number(completedOrder.taxAmount).toFixed(2)}</span>
+                <div className="flex justify-between text-gray-500">
+                  <span>GST / Tax (5%)</span>
+                  <span className="font-mono">₹{Number(completedOrder.taxAmount).toFixed(2)}</span>
                 </div>
               )}
               {Number(completedOrder.serviceCharge) > 0 && (
-                <div className="flex justify-between text-gray-600">
-                  <span>Packaging:</span>
-                  <span>₹{Number(completedOrder.serviceCharge).toFixed(2)}</span>
+                <div className="flex justify-between text-gray-500">
+                  <span>Packaging & Charges</span>
+                  <span className="font-mono">₹{Number(completedOrder.serviceCharge).toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between font-black text-sm text-gray-900 pt-2 border-t border-gray-300">
-                <span>Total Amount:</span>
-                <span className="text-brand-600">₹{Number(completedOrder.grandTotal).toFixed(2)}</span>
+              
+              {/* Grand Total Box */}
+              <div className="flex justify-between items-center bg-gray-900 text-white p-3 rounded-2xl mt-2 font-mono">
+                <span className="text-xs font-bold uppercase tracking-wider">Net Amount Payable</span>
+                <span className="text-base sm:text-lg font-black text-amber-400">
+                  ₹{Number(completedOrder.grandTotal).toFixed(2)}
+                </span>
               </div>
+            </div>
+
+            {/* Verification Stamp */}
+            <div className="text-center py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Verified Official Digital Tax Invoice</span>
             </div>
           </div>
 
-          {/* Action Navigation */}
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+          {/* Instant Bill Generation Action: Print PDF */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => printCustomerBill(completedOrder, settings)}
+              className="w-full py-3.5 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-black text-xs shadow-md flex items-center justify-center gap-2 transition-all active:scale-98 min-h-[46px]"
+            >
+              <Printer className="w-4 h-4 text-brand-400" />
+              <span>Print / Download Bill Receipt (PDF)</span>
+            </button>
+          </div>
+
+          {/* Action Navigation: Order More Dishes */}
+          <div className="pt-1">
             <button
               onClick={() => navigate('/menu')}
-              className="flex-1 py-3.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-all active:scale-98 min-h-[46px]"
+              className="w-full py-3.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-black text-xs shadow-md shadow-brand-500/25 transition-all active:scale-98 min-h-[46px]"
             >
               Order More Dishes
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="flex-1 py-3.5 px-4 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-colors min-h-[46px]"
-            >
-              Return to Home
             </button>
           </div>
         </div>

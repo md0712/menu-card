@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, Heart, UtensilsCrossed, ShieldCheck, Menu as MenuIcon, X, Table, Home as HomeIcon, BookOpen, User, LogOut } from 'lucide-react';
+import { ShoppingBag, Heart, UtensilsCrossed, ShieldCheck, Menu as MenuIcon, X, Table, Home as HomeIcon, BookOpen, User, LogOut, Clock } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 
 export default function Navbar() {
   const { totalItemsCount, tableNumber, setTableNumber, orderType, setOrderType } = useCart();
   const { wishlistCount } = useWishlist();
   const { currentUser, setAuthModalOpen, logout } = useAuth();
+  const { settings } = useSettings();
   const location = useLocation();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [isEditingTable, setIsEditingTable] = useState(false);
   const [tempTable, setTempTable] = useState(tableNumber);
+
+  const shopName = settings?.shopName || settings?.restaurantName || 'Gourmet Feast';
+  const shopLogo = settings?.logo || '';
+  const shopTagline = settings?.tagline || 'Digital QR & WhatsApp Ordering';
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -43,80 +49,30 @@ export default function Navbar() {
               )}
 
               <Link to="/" className="flex items-center gap-2 sm:gap-3 group">
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform shrink-0">
-                  <UtensilsCrossed className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
+                {shopLogo ? (
+                  <img
+                    src={shopLogo}
+                    alt={shopName}
+                    className="h-9 sm:h-11 w-auto max-w-[130px] rounded-xl object-contain bg-white p-1 border border-gray-100 shadow-md shadow-brand-500/10 group-hover:scale-105 transition-transform shrink-0"
+                  />
+                ) : (
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform shrink-0">
+                    <UtensilsCrossed className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </div>
+                )}
                 <div className="flex flex-col">
                   <div className="flex items-center gap-1.5">
                     <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors whitespace-nowrap">
-                      Gourmet<span className="text-brand-500">Feast</span>
+                      {shopName}
                     </span>
                     <span className="hidden xs:inline-block text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-50 text-brand-600 border border-brand-200">
                       Menu
                     </span>
                   </div>
-                  <p className="text-[10px] text-gray-500 hidden sm:block">Digital QR & WhatsApp Ordering</p>
+                  <p className="text-[10px] text-gray-500 hidden sm:block max-w-[200px] truncate">{shopTagline}</p>
                 </div>
               </Link>
             </div>
-
-            {/* Center: Table & Dining Mode Pill (Hidden on mobile to ensure clean spacing, visible on desktop/tablet) */}
-            {!isAdminRoute && (
-              <div className="hidden md:flex items-center gap-1 sm:gap-2 bg-gray-100/80 p-1 sm:p-1.5 rounded-full border border-gray-200/80 text-xs">
-                {/* Table selector */}
-                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white shadow-xs font-semibold text-gray-800">
-                  <Table className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-                  {isEditingTable ? (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[11px] text-gray-500">T#</span>
-                      <input
-                        type="text"
-                        className="w-8 px-1 py-0.5 border border-brand-400 rounded text-center text-xs font-bold text-brand-600 focus:outline-none"
-                        value={tempTable}
-                        onChange={(e) => setTempTable(e.target.value)}
-                        onBlur={handleTableSave}
-                        onKeyDown={(e) => e.key === 'Enter' && handleTableSave()}
-                        autoFocus
-                      />
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTempTable(tableNumber);
-                        setIsEditingTable(true);
-                      }}
-                      className="cursor-pointer hover:text-brand-600 font-bold text-xs"
-                      title="Tap to change table"
-                    >
-                      Table #{tableNumber}
-                    </button>
-                  )}
-                </div>
-
-                {/* Dine-in vs Takeaway toggle (hidden on very small 320px screens, visible on 375px+) */}
-                <div className="hidden xs:flex rounded-full overflow-hidden border border-gray-200 bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setOrderType('dine_in')}
-                    className={`px-2 sm:px-3 py-1 text-[11px] font-bold transition-colors ${
-                      orderType === 'dine_in' ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    Dine-In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOrderType('takeaway')}
-                    className={`px-2 sm:px-3 py-1 text-[11px] font-bold transition-colors ${
-                      orderType === 'takeaway' ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    Takeaway
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* Right: Actions */}
             <div className="flex items-center gap-1.5 sm:gap-3">
@@ -129,6 +85,18 @@ export default function Navbar() {
                     }`}
                   >
                     Full Menu
+                  </Link>
+
+                  {/* Quick link: Order Track & History */}
+                  <Link
+                    to="/orders"
+                    className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition-colors hidden md:inline-flex items-center gap-1.5 ${
+                      location.pathname === '/orders' ? 'text-brand-600 bg-brand-50' : 'text-gray-700 hover:text-brand-600'
+                    }`}
+                    title="Track active orders and view order history"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-brand-500" />
+                    <span>Track & History</span>
                   </Link>
 
                   {/* Favorites / Wishlist */}
@@ -153,15 +121,6 @@ export default function Navbar() {
                   >
                     <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                     <span className="font-extrabold">{totalItemsCount}</span>
-                  </Link>
-
-                  {/* Admin Icon */}
-                  <Link
-                    to="/admin/dashboard"
-                    className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors hidden sm:flex items-center justify-center min-w-[40px] min-h-[40px]"
-                    title="Staff & Admin Portal"
-                  >
-                    <ShieldCheck className="w-5 h-5" />
                   </Link>
 
                   {/* Firebase User Authentication Button */}
@@ -228,14 +187,24 @@ export default function Navbar() {
               {/* 1. Header */}
               <div className="flex items-center justify-between pb-3.5 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
-                    <UtensilsCrossed className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="font-black text-gray-900 text-base tracking-tight block leading-tight">
-                      Gourmet<span className="text-brand-500">Feast</span>
+                  {shopLogo ? (
+                    <img
+                      src={shopLogo}
+                      alt={shopName}
+                      className="h-9 w-auto max-w-[120px] rounded-xl object-contain bg-white p-1 border border-gray-100 shadow-md shadow-brand-500/10 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 shrink-0">
+                      <UtensilsCrossed className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <span className="font-black text-gray-900 text-base tracking-tight block leading-tight truncate">
+                      {shopName}
                     </span>
-                    <span className="text-[10px] text-gray-400 font-medium">Digital Menu & Ordering</span>
+                    <span className="text-[10px] text-gray-400 font-medium truncate block">
+                      {shopTagline}
+                    </span>
                   </div>
                 </div>
                 <button
@@ -388,6 +357,24 @@ export default function Navbar() {
                   </div>
                   <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-extrabold">
                     Dishes
+                  </span>
+                </Link>
+
+                <Link
+                  to="/orders"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all min-h-[46px] ${
+                    location.pathname === '/orders'
+                      ? 'bg-brand-50 text-brand-600 font-black'
+                      : 'hover:bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Clock className="w-4 h-4 shrink-0 text-brand-500" />
+                    <span>Order Track & History</span>
+                  </div>
+                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200">
+                    Live
                   </span>
                 </Link>
 
