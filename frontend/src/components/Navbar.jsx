@@ -62,9 +62,15 @@ export default function Navbar() {
                 )}
                 <div className="flex flex-col">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors whitespace-nowrap">
-                      {shopName}
-                    </span>
+                    {shopName.toLowerCase().replace(/\s+/g, '') === 'gourmetfeast' ? (
+                      <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors whitespace-nowrap">
+                        Gourmet<span className="text-brand-500">Feast</span>
+                      </span>
+                    ) : (
+                      <span className="font-extrabold text-base sm:text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors whitespace-nowrap">
+                        {shopName}
+                      </span>
+                    )}
                     <span className="hidden xs:inline-block text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-50 text-brand-600 border border-brand-200">
                       Menu
                     </span>

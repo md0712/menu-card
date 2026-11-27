@@ -5,10 +5,10 @@ const SettingsContext = createContext();
 
 export const SettingsProvider = ({ children }) => {
   const [settings, setSettings] = useState({
-    shopName: 'The Wowffles',
-    restaurantName: 'The Wowffles',
-    logo: '/the-wowffles-logo.jpg',
-    tagline: 'WAFFLES • PANCAKES • BOWL CAKES • MORE',
+    shopName: 'Gourmet Feast',
+    restaurantName: 'Gourmet Feast',
+    logo: '',
+    tagline: 'Digital QR & WhatsApp Ordering',
     whatsappNumber: '919498501925',
     currencySymbol: '₹',
     taxRate: 5,
@@ -16,7 +16,7 @@ export const SettingsProvider = ({ children }) => {
     tableCount: 20,
     address: '124 Park Avenue, Food Street, City Center',
     openingHours: '11:00 AM - 11:30 PM',
-    upiId: 'thewowffles@upi'
+    upiId: 'gourmetfeast@upi'
   });
   const [loading, setLoading] = useState(true);
 
