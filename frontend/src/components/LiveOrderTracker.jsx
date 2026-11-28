@@ -134,93 +134,91 @@ export default function LiveOrderTracker({ order, tableNumber, orderType }) {
         </div>
       )}
 
-      {/* 1. Interactive Visual Floor Map / Radar */}
-      <div className="relative rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-zinc-900 p-4 text-white overflow-hidden shadow-lg border border-slate-800">
+      {/* 1. Interactive Visual Floor Map / Live Kitchen Tracking HUD */}
+      <div className="relative rounded-3xl bg-gradient-to-br from-gray-950 via-zinc-900 to-gray-900 p-4 sm:p-5 text-white overflow-hidden shadow-xl border border-white/10">
         
-        {/* Decorative Grid Lines */}
-        <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-            backgroundSize: '24px 24px'
-          }}
-        ></div>
+        {/* Soft Ambient Warm Glow Highlights */}
+        <div className="absolute -top-12 -left-12 w-44 h-44 rounded-full bg-brand-500/15 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" />
 
-        {/* Radar concentric pulse behind kitchen */}
-        <div className="absolute left-10 top-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-brand-500/30 animate-ping pointer-events-none"></div>
-
-        <div className="relative z-10 flex items-center justify-between py-2 sm:py-4 px-2 sm:px-4">
+        <div className="relative z-10 flex items-center justify-between py-3 px-1 sm:px-3">
           
           {/* Node 1: Kitchen Station */}
           <button
             type="button"
             onClick={() => setIsCamOpen(!isCamOpen)}
-            className="flex flex-col items-center text-center space-y-1.5 group cursor-pointer focus:outline-none"
+            className="flex flex-col items-center text-center space-y-2 group cursor-pointer focus:outline-none"
             title="Click to toggle Live Kitchen Cam stream"
           >
-            <div className="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/40 border border-brand-300 group-hover:scale-105 transition-transform">
-              <ChefHat className="w-6 h-6 animate-bounce" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-brand-600 via-brand-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/30 border border-white/20 group-hover:scale-105 transition-transform">
+              <ChefHat className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div>
-              <span className="font-extrabold text-[11px] text-white block group-hover:text-amber-300 transition-colors">
+              <span className="font-black text-xs sm:text-sm text-white block group-hover:text-amber-300 transition-colors">
                 Main Kitchen
               </span>
-              <span className="text-[9px] text-brand-300 font-mono flex items-center justify-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Cam 01
+              <span className="text-[10px] text-amber-300/90 font-medium flex items-center justify-center gap-1.5 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Station 01 (Live)
               </span>
             </div>
           </button>
 
-          {/* Path Connector with Animated Dash & Moving Runner */}
-          <div className="flex-1 px-4 relative flex flex-col items-center">
-            {/* Dotted animated track */}
-            <div className="w-full h-1 bg-slate-800 rounded-full relative overflow-hidden">
+          {/* Path Connector with Animated Gradient Rail & Live Stage Badge */}
+          <div className="flex-1 px-3 sm:px-6 relative flex flex-col items-center">
+            {/* Glowing Flow Track */}
+            <div className="w-full h-2 bg-white/10 rounded-full relative overflow-hidden backdrop-blur-md">
               <div
-                className="h-full bg-gradient-to-r from-brand-500 via-amber-400 to-emerald-400 transition-all duration-1000"
-                style={{ width: currentStage === 1 ? '40%' : currentStage === 2 ? '75%' : '100%' }}
+                className="h-full bg-gradient-to-r from-brand-500 via-amber-400 to-emerald-400 rounded-full transition-all duration-1000 shadow-sm"
+                style={{ width: currentStage === 1 ? '45%' : currentStage === 2 ? '78%' : '100%' }}
               ></div>
             </div>
 
             {/* In-transit delivery badge */}
-            <div className="mt-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700 text-[10px] text-amber-300 font-bold">
-              <Navigation className="w-3 h-3 animate-spin" />
+            <div className="mt-2.5 flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[10px] sm:text-[11px] text-amber-300 font-extrabold shadow-md backdrop-blur-md">
+              <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
               <span>
                 {currentStage === 1
                   ? 'KOT Active • Frying & Grilling'
                   : currentStage === 2
-                  ? 'Plated • Dispatching'
-                  : 'Served at Destination'}
+                  ? 'Plated • Quality Check'
+                  : 'Delivered at Destination'}
               </span>
             </div>
           </div>
 
           {/* Node 2: Dining Table / Pickup Destination */}
-          <div className="flex flex-col items-center text-center space-y-1.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 border border-emerald-300">
-              <MapPin className="w-6 h-6" />
+          <div className="flex flex-col items-center text-center space-y-2">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 border border-white/20">
+              <MapPin className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div>
-              <span className="font-extrabold text-[11px] text-white block">
+              <span className="font-black text-xs sm:text-sm text-white block">
                 {orderType === 'dine_in' ? `Table #${tableNumber || '12'}` : 'Pickup Area'}
               </span>
-              <span className="text-[9px] text-emerald-300 font-mono">
-                {orderType === 'dine_in' ? 'Dine-In Zone A' : 'Takeaway Counter'}
+              <span className="text-[10px] text-emerald-300/90 font-medium mt-0.5 block">
+                {orderType === 'dine_in' ? 'Dine-In Area' : 'Takeaway Counter'}
               </span>
             </div>
           </div>
 
         </div>
 
-        {/* Live Status Text Bar */}
-        <div className="mt-2 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-1.5 text-gray-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>Current State:</span>
-            <span className="font-bold text-white">{stages[currentStage]?.title}</span>
+        {/* Live Status Glass Footer Bar */}
+        <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-gray-200">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span className="text-gray-400 font-medium">Current Status:</span>
+            <span className="font-extrabold text-white bg-white/10 px-2 py-0.5 rounded-md border border-white/10">
+              {stages[currentStage]?.title}
+            </span>
           </div>
-          <span className="text-[10px] text-slate-400">Live order ID: #{order?.orderId || order?.id}</span>
+          <span className="text-[11px] font-mono font-bold text-gray-400 bg-black/40 px-2.5 py-0.5 rounded-lg border border-white/5">
+            Order #{order?.orderId || order?.id}
+          </span>
         </div>
       </div>
 
