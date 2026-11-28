@@ -1,7 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import Footer from './components/Footer';
 
 // Customer Pages
 import Home from './pages/Home';
@@ -30,7 +29,6 @@ import AuthModal from './components/AuthModal';
 import CustomerProtectedRoute from './components/CustomerProtectedRoute';
 function AppContent() {
   const location = useLocation();
-  const isHomePage = location.pathname === '/';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
   return (
@@ -111,8 +109,6 @@ function AppContent() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {/* Footer displayed ONLY on the Home page */}
-      {isHomePage && <Footer />}
     </div>
   );
 }
