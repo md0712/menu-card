@@ -7,6 +7,7 @@ import {
   Clock,
   Users,
   Utensils,
+  UtensilsCrossed,
   Layers,
   Settings as SettingsIcon,
   LogOut,
@@ -63,7 +64,11 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
                     alt={shopName}
                     className="w-7 h-7 rounded-lg object-contain bg-white border border-gray-200"
                   />
-                ) : null}
+                ) : (
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center text-white shrink-0 shadow-2xs">
+                    <UtensilsCrossed className="w-4 h-4" />
+                  </div>
+                )}
                 <span className="font-black text-sm sm:text-base text-gray-900 truncate">
                   {title}
                 </span>

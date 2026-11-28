@@ -9,6 +9,7 @@ import { db } from './firebase';
 import {
   collection,
   getDocs,
+  getDoc,
   doc,
   setDoc,
   updateDoc,
@@ -453,12 +454,26 @@ export const api = {
   getSettings: async () => {
     if (db) {
       try {
+        const configDocRef = doc(db, 'settings', 'config');
+        const configDocSnap = await Promise.race([
+          getDoc(configDocRef),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
+        ]);
+        if (configDocSnap && configDocSnap.exists()) {
+          const data = configDocSnap.data();
+          if (data && typeof data === 'object') {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
+            return data;
+          }
+        }
+
         const snap = await Promise.race([
           getDocs(collection(db, 'settings')),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
         ]);
         if (snap && !snap.empty) {
-          const data = snap.docs[0].data();
+          const found = snap.docs.find((d) => d.id === 'config') || snap.docs[0];
+          const data = found.data();
           localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
           return data;
         }
@@ -494,16 +509,26 @@ export const api = {
   },
 
   updateSettings: async (newSettings) => {
-    const canonicalName = newSettings.shopName || newSettings.restaurantName || 'Gourmet Feast';
+    const canonicalName = (newSettings.shopName || newSettings.restaurantName || 'Gourmet Feast').trim();
+    const cleanLogo = newSettings.logo ? String(newSettings.logo).trim() : '';
+
     const settingsPayload = {
+      ...DEFAULT_SETTINGS,
       ...newSettings,
       shopName: canonicalName,
-      restaurantName: canonicalName
+      restaurantName: canonicalName,
+      logo: cleanLogo
     };
 
     if (db) {
       try {
         await setDoc(doc(db, 'settings', 'config'), settingsPayload);
+        const snap = await getDocs(collection(db, 'settings'));
+        for (const d of snap.docs) {
+          if (d.id !== 'config') {
+            await setDoc(doc(db, 'settings', d.id), settingsPayload, { merge: true });
+          }
+        }
       } catch (_) {}
     }
 

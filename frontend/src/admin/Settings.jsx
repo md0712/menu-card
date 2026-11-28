@@ -82,7 +82,7 @@ export default function Settings() {
     reader.readAsDataURL(file);
   };
 
-  const handleRemoveLogo = () => {
+  const handleRemoveLogo = async () => {
     setFormData((prev) => ({
       ...prev,
       logo: ''
@@ -90,6 +90,18 @@ export default function Settings() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    // Immediately persist removal across all screens & database
+    try {
+      const canonicalName = formData.shopName.trim() || formData.restaurantName.trim() || 'Gourmet Feast';
+      await updateSettings({
+        ...formData,
+        shopName: canonicalName,
+        restaurantName: canonicalName,
+        logo: ''
+      });
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3500);
+    } catch (_) {}
   };
 
   const handleSave = async (e) => {
@@ -100,7 +112,8 @@ export default function Settings() {
       const payload = {
         ...formData,
         shopName: canonicalName,
-        restaurantName: canonicalName
+        restaurantName: canonicalName,
+        logo: (formData.logo || '').trim()
       };
       await updateSettings(payload);
       setSavedSuccess(true);
@@ -233,15 +246,28 @@ export default function Settings() {
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <div className="text-center text-gray-400">
-                        <ImageIcon className="w-7 h-7 mx-auto mb-0.5" />
-                        <span className="text-[9px] font-bold block">No Logo</span>
+                      <div className="w-full h-full rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 flex flex-col items-center justify-center text-white shadow-2xs">
+                        <UtensilsCrossed className="w-6 h-6 mb-0.5" />
+                        <span className="text-[8px] font-black uppercase tracking-wider">Default</span>
                       </div>
                     )}
                   </div>
 
                   {/* Upload / URL Input Area */}
                   <div className="flex-1 w-full space-y-2">
+                    {/* Active Status Badge */}
+                    <div>
+                      {formData.logo ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-800 font-bold bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200">
+                          Custom Image Logo Active
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
+                          <Check className="w-3 h-3 text-emerald-600" /> Default Brand Icon Active (No custom image)
+                        </span>
+                      )}
+                    </div>
+
                     {logoInputMode === 'upload' ? (
                       <div>
                         <input
@@ -261,19 +287,20 @@ export default function Settings() {
                             <span>Choose Logo Image</span>
                           </label>
 
-                          {formData.logo && (
+                          {formData.logo ? (
                             <button
                               type="button"
                               onClick={handleRemoveLogo}
-                              className="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 flex items-center gap-1 transition-colors"
+                              className="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black border border-rose-200 flex items-center gap-1.5 transition-colors shadow-2xs"
+                              title="Remove custom image and switch back to default icon"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4 text-rose-600" />
                               <span>Remove Logo</span>
                             </button>
-                          )}
+                          ) : null}
                         </div>
                         <p className="text-[10px] text-gray-400 mt-1.5">
-                          Supports PNG, JPG, SVG, WebP (max 5MB). Automatically saved & synchronized.
+                          Supports PNG, JPG, SVG, WebP (max 5MB). Clicking "Remove Logo" instantly restores the default brand icon.
                         </p>
                       </div>
                     ) : (
@@ -288,15 +315,16 @@ export default function Settings() {
                             className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[38px]"
                           />
                         </div>
-                        {formData.logo && (
+                        {formData.logo ? (
                           <button
                             type="button"
                             onClick={handleRemoveLogo}
-                            className="mt-1 text-[11px] text-rose-600 hover:underline font-bold"
+                            className="mt-1.5 inline-flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-bold"
                           >
-                            Remove Logo
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove Logo & Revert to Default</span>
                           </button>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>
