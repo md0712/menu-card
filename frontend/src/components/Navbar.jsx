@@ -16,9 +16,11 @@ export default function Navbar() {
   const [isEditingTable, setIsEditingTable] = useState(false);
   const [tempTable, setTempTable] = useState(tableNumber);
 
-  const shopName = settings?.shopName || settings?.restaurantName || 'Gourmet Feast';
-  const shopLogo = settings?.logo || '';
-  const shopTagline = settings?.tagline || 'Digital QR & WhatsApp Ordering';
+  const rawShopName = settings?.shopName || settings?.restaurantName || 'Gourmet Feast';
+  const shopName = /wowffle/i.test(rawShopName) ? 'Gourmet Feast' : rawShopName;
+  const shopLogo = /wowffle/i.test(settings?.logo || '') ? '' : (settings?.logo || '');
+  const rawTagline = settings?.tagline || 'Digital QR & WhatsApp Ordering';
+  const shopTagline = /wowffle/i.test(rawShopName) ? 'Digital QR & WhatsApp Ordering' : rawTagline;
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -223,64 +225,7 @@ export default function Navbar() {
                 </button>
               </div>
 
-              {/* 2. User Authentication Card */}
-              {currentUser ? (
-                <div className="p-3.5 bg-gradient-to-br from-brand-50/70 to-amber-50/40 rounded-2xl border border-brand-100/80 flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {currentUser.photoURL ? (
-                      <img
-                        src={currentUser.photoURL}
-                        alt="profile"
-                        className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-xs"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-brand-500 text-white font-extrabold flex items-center justify-center text-sm shadow-xs">
-                        {currentUser.displayName ? currentUser.displayName[0].toUpperCase() : 'U'}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-black text-xs text-gray-900 truncate">
-                        {currentUser.displayName || 'Customer'}
-                      </p>
-                      <p className="text-[10px] text-gray-500 truncate">
-                        {currentUser.email || currentUser.phoneNumber}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0"
-                    title="Sign Out"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-center">
-                  <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-gray-900">Welcome Diner!</h4>
-                    <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
-                      Sign in for 1-click orders and saved favorites
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileDrawerOpen(false);
-                      setAuthModalOpen(true);
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <span>Sign In / Create Account</span>
-                  </button>
-                </div>
-              )}
-
-              {/* 3. Dining Mode & Table Configuration */}
+              {/* 2. Dining Mode & Table Configuration */}
               <div className="p-3.5 bg-gray-50/90 rounded-2xl border border-gray-200/80 space-y-2.5">
                 <span className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider block">
                   Dining Preference
@@ -333,7 +278,7 @@ export default function Navbar() {
                 )}
               </div>
 
-              {/* 4. Navigation Links */}
+              {/* 3. Navigation Links */}
               <nav className="space-y-1.5 text-xs font-bold text-gray-700 pt-1">
                 <Link
                   to="/"
@@ -426,8 +371,56 @@ export default function Navbar() {
               </nav>
             </div>
 
-            {/* 5. Bottom Staff / Admin Console */}
-            <div className="pt-4 border-t border-gray-100 mt-4">
+            {/* Bottom: Profile & Admin Portal */}
+            <div className="pt-3.5 border-t border-gray-100 mt-4 space-y-2.5">
+              {/* Profile Card (Down) */}
+              {currentUser ? (
+                <div className="p-3 bg-gradient-to-br from-brand-50/70 to-amber-50/40 rounded-2xl border border-brand-100/80 flex items-center justify-between shadow-2xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {currentUser.photoURL ? (
+                      <img
+                        src={currentUser.photoURL}
+                        alt="profile"
+                        className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-xs"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-brand-500 text-white font-extrabold flex items-center justify-center text-xs shadow-xs">
+                        {currentUser.displayName ? currentUser.displayName[0].toUpperCase() : 'U'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-black text-xs text-gray-900 truncate">
+                        {currentUser.displayName || 'Customer'}
+                      </p>
+                      <p className="text-[10px] text-gray-500 truncate">
+                        {currentUser.email || currentUser.phoneNumber}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0"
+                    title="Sign Out"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-1.5"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Sign In / Create Account</span>
+                </button>
+              )}
+
+              {/* Staff & Admin Portal (Admin After Profile) */}
               <Link
                 to="/admin/dashboard"
                 onClick={() => setMobileDrawerOpen(false)}

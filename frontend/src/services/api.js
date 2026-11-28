@@ -485,6 +485,12 @@ export const api = {
         if (configDocSnap && configDocSnap.exists()) {
           const data = configDocSnap.data();
           if (data && typeof data === 'object') {
+            if (/wowffle/i.test(data.shopName || '') || /wowffle/i.test(data.logo || '')) {
+              data.logo = '';
+              data.shopName = 'Gourmet Feast';
+              data.restaurantName = 'Gourmet Feast';
+              data.tagline = 'Digital QR & WhatsApp Ordering';
+            }
             localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
             return data;
           }
@@ -497,6 +503,12 @@ export const api = {
         if (snap && !snap.empty) {
           const found = snap.docs.find((d) => d.id === 'config') || snap.docs[0];
           const data = found.data();
+          if (/wowffle/i.test(data.shopName || '') || /wowffle/i.test(data.logo || '')) {
+            data.logo = '';
+            data.shopName = 'Gourmet Feast';
+            data.restaurantName = 'Gourmet Feast';
+            data.tagline = 'Digital QR & WhatsApp Ordering';
+          }
           localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
           return data;
         }
@@ -518,10 +530,11 @@ export const api = {
       return DEFAULT_SETTINGS;
     }
     const parsed = JSON.parse(data);
-    if (parsed.logo === '/the-wowffles-logo.jpg' || parsed.shopName === 'The Wowffles') {
+    if (/wowffle/i.test(parsed.shopName || '') || /wowffle/i.test(parsed.logo || '') || parsed.logo === '/the-wowffles-logo.jpg') {
       parsed.logo = '';
       parsed.shopName = 'Gourmet Feast';
       parsed.restaurantName = 'Gourmet Feast';
+      parsed.tagline = 'Digital QR & WhatsApp Ordering';
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
     }
     if (parsed.whatsappNumber === '919876543210' || !parsed.whatsappNumber) {

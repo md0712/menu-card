@@ -35,15 +35,17 @@ export const SettingsProvider = ({ children }) => {
     try {
       const data = await api.getSettings();
       if (data && typeof data === 'object') {
-        const isOldWaffle = data.shopName === 'The Wowffles' || data.logo === '/the-wowffles-logo.jpg';
+        const isOldWaffle = /wowffle/i.test(data.shopName || '') || /wowffle/i.test(data.logo || '') || data.logo === '/the-wowffles-logo.jpg';
         const canonicalName = isOldWaffle ? 'Gourmet Feast' : (data.shopName || data.restaurantName || 'Gourmet Feast');
         const activeLogo = isOldWaffle ? '' : (data.logo || '');
+        const activeTagline = isOldWaffle ? 'Digital QR & WhatsApp Ordering' : (data.tagline || 'Digital QR & WhatsApp Ordering');
         setSettings((prev) => ({
           ...prev,
           ...data,
           shopName: canonicalName,
           restaurantName: canonicalName,
-          logo: activeLogo
+          logo: activeLogo,
+          tagline: activeTagline
         }));
       }
     } catch (err) {
