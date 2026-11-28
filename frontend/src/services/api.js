@@ -710,8 +710,14 @@ export const api = {
   },
 
   checkAdminAuth: () => {
-    const auth = localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
-    return auth ? JSON.parse(auth) : null;
+    try {
+      const auth = localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
+      if (!auth) return null;
+      const parsed = JSON.parse(auth);
+      return parsed && parsed.token ? parsed : null;
+    } catch (_) {
+      return null;
+    }
   },
 
   adminLogout: () => {
