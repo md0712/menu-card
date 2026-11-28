@@ -479,6 +479,12 @@ export const api = {
       return DEFAULT_SETTINGS;
     }
     const parsed = JSON.parse(data);
+    if (parsed.logo === '/the-wowffles-logo.jpg' || parsed.shopName === 'The Wowffles') {
+      parsed.logo = '';
+      parsed.shopName = 'Gourmet Feast';
+      parsed.restaurantName = 'Gourmet Feast';
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
+    }
     if (parsed.whatsappNumber === '919876543210' || !parsed.whatsappNumber) {
       parsed.whatsappNumber = DEFAULT_SETTINGS.whatsappNumber;
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
