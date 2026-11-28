@@ -24,7 +24,8 @@ const STORAGE_KEYS = {
   CATEGORIES: 'digital_menu_categories',
   ORDERS: 'digital_menu_orders',
   SETTINGS: 'digital_menu_settings',
-  ADMIN_AUTH: 'digital_menu_admin_auth'
+  ADMIN_AUTH: 'digital_menu_admin_auth',
+  CUSTOMERS: 'digital_menu_customers'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -517,6 +518,121 @@ export const api = {
 
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settingsPayload));
     return settingsPayload;
+  },
+
+  // Customers (Aggregated from Orders, Users & Custom Admin Entries)
+  getCustomers: async () => {
+    const orders = await api.getOrders();
+    let customList = [];
+
+    if (db) {
+      try {
+        const snap = await Promise.race([
+          getDocs(collection(db, 'customers')),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (snap && !snap.empty) {
+          customList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        }
+      } catch (_) {}
+    }
+
+    if (customList.length === 0) {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+        if (stored) customList = JSON.parse(stored);
+      } catch (_) {}
+    }
+
+    const customerMap = new Map();
+
+    // 1. Seed custom added customers
+    customList.forEach((c) => {
+      const cleanPhone = (c.phone || c.phoneNumber || '').replace(/\D/g, '');
+      const key = cleanPhone || c.id;
+      if (key) {
+        customerMap.set(key, {
+          id: c.id || key,
+          name: c.name || c.displayName || 'Customer',
+          phone: c.phone || c.phoneNumber || '',
+          email: c.email || '',
+          notes: c.notes || '',
+          totalOrders: 0,
+          totalSpent: 0,
+          orders: [],
+          lastOrderDate: c.createdAt || new Date().toISOString(),
+          createdAt: c.createdAt || new Date().toISOString(),
+          source: c.source || 'Manual Admin Entry'
+        });
+      }
+    });
+
+    // 2. Aggregate from live orders
+    orders.forEach((ord) => {
+      const rawPhone = ord.customerPhone || '';
+      const cleanPhone = rawPhone.replace(/\D/g, '');
+      const key = cleanPhone || (ord.customerName ? ord.customerName.toLowerCase().trim() : 'guest_' + (ord.orderId || ord.id));
+
+      const existing = customerMap.get(key) || {
+        id: 'cust_' + (key || Math.random().toString(36).substr(2, 6)),
+        name: ord.customerName || 'Guest Diner',
+        phone: rawPhone,
+        email: ord.customerEmail || '',
+        notes: '',
+        totalOrders: 0,
+        totalSpent: 0,
+        orders: [],
+        lastOrderDate: ord.createdAt || ord.orderDateTime || new Date().toISOString(),
+        createdAt: ord.createdAt || new Date().toISOString(),
+        source: 'Placed Order'
+      };
+
+      existing.totalOrders += 1;
+      existing.totalSpent += Number(ord.grandTotal || 0);
+      existing.orders.push(ord);
+
+      if (ord.customerName && (!existing.name || existing.name === 'Customer' || existing.name === 'Guest Diner')) {
+        existing.name = ord.customerName;
+      }
+      if (ord.customerEmail && !existing.email) {
+        existing.email = ord.customerEmail;
+      }
+      if (ord.createdAt && new Date(ord.createdAt) > new Date(existing.lastOrderDate)) {
+        existing.lastOrderDate = ord.createdAt;
+      }
+
+      customerMap.set(key, existing);
+    });
+
+    const result = Array.from(customerMap.values()).sort(
+      (a, b) => new Date(b.lastOrderDate) - new Date(a.lastOrderDate)
+    );
+    return result;
+  },
+
+  addCustomer: async (customerData) => {
+    const custId = 'cust_' + Date.now();
+    const newCust = {
+      ...customerData,
+      id: custId,
+      createdAt: new Date().toISOString(),
+      source: 'Admin Added'
+    };
+
+    if (db) {
+      try {
+        await setDoc(doc(db, 'customers', custId), newCust);
+      } catch (_) {}
+    }
+
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+      const list = stored ? JSON.parse(stored) : [];
+      list.unshift(newCust);
+      localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(list));
+    } catch (_) {}
+
+    return newCust;
   },
 
   // Admin Auth

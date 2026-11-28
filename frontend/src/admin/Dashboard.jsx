@@ -8,7 +8,8 @@ import {
   ChevronRight,
   Eye,
   Plus,
-  QrCode
+  QrCode,
+  Users
 } from 'lucide-react';
 import { api } from '../services/api';
 import AdminNavbar from './AdminNavbar';
@@ -17,17 +18,20 @@ export default function Dashboard() {
   const [orders, setOrders] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [customersCount, setCustomersCount] = useState(0);
 
   useEffect(() => {
     async function loadStats() {
-      const [ord, menu, cats] = await Promise.all([
+      const [ord, menu, cats, custs] = await Promise.all([
         api.getOrders(),
         api.getMenuItems(),
         api.getCategories(),
+        api.getCustomers()
       ]);
       setOrders(ord);
       setMenuItems(menu);
       setCategories(cats);
+      setCustomersCount(custs.length);
     }
     loadStats();
   }, []);
@@ -170,6 +174,17 @@ export default function Dashboard() {
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs p-4 sm:p-5 space-y-2.5">
               <h3 className="font-extrabold text-sm text-gray-900">Admin Actions</h3>
+
+              <Link
+                to="/admin/customers"
+                className="flex items-center justify-between p-3 rounded-xl bg-brand-50/60 hover:bg-brand-50 hover:text-brand-600 transition-colors text-xs font-bold text-gray-900 min-h-[44px] border border-brand-200/60"
+              >
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-brand-600" />
+                  <span>Customer Directory & Orders ({customersCount})</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-brand-500" />
+              </Link>
               
               <Link
                 to="/admin/menu"

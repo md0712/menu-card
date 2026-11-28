@@ -18,6 +18,7 @@ import Dashboard from './admin/Dashboard';
 import ManageMenu from './admin/ManageMenu';
 import ManageCategories from './admin/ManageCategories';
 import ManageOrders from './admin/ManageOrders';
+import ManageCustomers from './admin/ManageCustomers';
 import Settings from './admin/Settings';
 
 // Context Providers
@@ -85,6 +86,14 @@ function AppContent() {
             element={
               <AdminProtectedRoute>
                 <ManageOrders />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/customers"
+            element={
+              <AdminProtectedRoute>
+                <ManageCustomers />
               </AdminProtectedRoute>
             }
           />
