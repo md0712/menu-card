@@ -32,10 +32,6 @@ export default function Home() {
   const [isPaused, setIsPaused] = useState(false);
   const [addedItemNotice, setAddedItemNotice] = useState(null);
 
-  // Table Change Modal State
-  const [showTableModal, setShowTableModal] = useState(false);
-  const [tempTableInput, setTempTableInput] = useState(tableNumber);
-
   useEffect(() => {
     async function loadData() {
       try {
@@ -154,37 +150,9 @@ export default function Home() {
 
         <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
-          {/* Left Column: Heading, In-The-Table Badge, CTAs, Metrics */}
+          {/* Left Column: Heading, CTAs, Metrics */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
             
-            {/* IN THE TABLE: Interactive Connected Table Pill */}
-            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 p-1.5 pl-3 pr-2 rounded-full bg-black/50 border border-white/20 backdrop-blur-md text-white shadow-xl text-[11px] sm:text-xs font-bold tracking-wide">
-              <span className="flex h-2.5 w-2.5 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span className="text-gray-200">
-                {orderType === 'dine_in' ? (
-                  <>
-                    Table <span className="text-amber-400 font-black text-xs sm:text-sm">#{tableNumber}</span> Connected • Smart Digital Menu
-                  </>
-                ) : (
-                  <>Takeaway Mode • Pickup Counter</>
-                )}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setTempTableInput(tableNumber);
-                  setShowTableModal(true);
-                }}
-                className="ml-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition-all flex items-center gap-1 active:scale-95"
-              >
-                <span>Change Table</span>
-                <span>✏️</span>
-              </button>
-            </div>
-
             <h1 className="text-3xl xs:text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
               Delight In Every Bite, <br className="hidden sm:inline" />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-amber-300 to-amber-400">
@@ -369,100 +337,6 @@ export default function Home() {
 
         </div>
       </section>
-
-      {/* Interactive In-The-Table Switcher Modal */}
-      {showTableModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 text-gray-900 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-black">
-                  🍽️
-                </div>
-                <div>
-                  <h3 className="font-black text-sm text-gray-900">Your Dining Table Setup</h3>
-                  <p className="text-[10px] text-gray-500">Select preference & table number</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTableModal(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Dine-In vs Takeaway Toggle */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => setOrderType('dine_in')}
-                className={`py-2 rounded-xl text-xs font-bold transition-all ${
-                  orderType === 'dine_in' ? 'bg-brand-500 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                🍽️ Dine-In Table
-              </button>
-              <button
-                type="button"
-                onClick={() => setOrderType('takeaway')}
-                className={`py-2 rounded-xl text-xs font-bold transition-all ${
-                  orderType === 'takeaway' ? 'bg-brand-500 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                🛍️ Takeaway Pickup
-              </button>
-            </div>
-
-            {orderType === 'dine_in' && (
-              <div className="space-y-3">
-                <p className="text-xs font-bold text-gray-700">Quick Select Your Table:</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {['1', '2', '3', '4', '5', '6', '8', '12'].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setTempTableInput(num)}
-                      className={`py-2 rounded-xl text-xs font-black transition-all ${
-                        tempTableInput === num
-                          ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25 ring-2 ring-brand-300'
-                          : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
-                      }`}
-                    >
-                      #{num}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="text-xs font-bold text-gray-600">Other Table #:</span>
-                  <input
-                    type="text"
-                    value={tempTableInput}
-                    onChange={(e) => setTempTableInput(e.target.value)}
-                    className="flex-1 py-1.5 px-3 rounded-xl border border-gray-200 text-xs font-black text-center focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    placeholder="e.g. 15"
-                  />
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                if (tempTableInput && tempTableInput.trim()) {
-                  setTableNumber(tempTableInput.trim());
-                }
-                setShowTableModal(false);
-              }}
-              className="w-full py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black shadow-lg shadow-brand-500/30 active:scale-98 transition-all"
-            >
-              Confirm Table Selection
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Main Body Container */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6 sm:mt-10 space-y-8 sm:space-y-12">
