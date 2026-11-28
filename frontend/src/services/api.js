@@ -50,6 +50,7 @@ const DEFAULT_MENU = [
     reviews: 124,
     description: 'Crispy sourdough base topped with roasted wild mushrooms, truffle oil drizzle, and fresh mozzarella.',
     image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2020/05/25/40130-425256247_large.mp4',
     badge: "Chef's Choice",
     available: true,
     spicy: false,
@@ -64,6 +65,7 @@ const DEFAULT_MENU = [
     reviews: 98,
     description: 'Juicy grilled chicken patty layered with smoked cheddar, caramelized onions, and fiery peri-peri glaze.',
     image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2021/08/04/83864-584747754_large.mp4',
     badge: 'Popular',
     available: true,
     spicy: true,
@@ -78,6 +80,7 @@ const DEFAULT_MENU = [
     reviews: 80,
     description: 'Panko crumb fried cottage cheese, tangy mint mayo, and pickled slaw in toasted brioche buns.',
     image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2021/08/04/83864-584747754_large.mp4',
     badge: 'Trending',
     available: true,
     spicy: false,
@@ -92,6 +95,7 @@ const DEFAULT_MENU = [
     reviews: 210,
     description: 'Dum-cooked long grain aromatic basmati rice layered with rich makhani gravy and tender roasted chicken.',
     image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2020/05/25/40130-425256247_large.mp4',
     badge: 'Best Seller',
     available: true,
     spicy: true,
@@ -106,6 +110,7 @@ const DEFAULT_MENU = [
     reviews: 64,
     description: 'Warm freshly baked dough rolls overflowing with melted mozzarella, roasted garlic butter, and Italian herbs.',
     image: 'https://images.unsplash.com/photo-1619895092538-128341789043?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2020/05/25/40130-425256247_large.mp4',
     badge: 'Hot Seller',
     available: true,
     spicy: false,
@@ -120,6 +125,7 @@ const DEFAULT_MENU = [
     reviews: 142,
     description: 'Crispy glazed wings tossed in smoked buffalo sauce, served with creamy blue cheese dip.',
     image: 'https://images.unsplash.com/photo-1527477378378-43d9a1188151?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2021/08/04/83864-584747754_large.mp4',
     badge: 'Spicy',
     available: true,
     spicy: true,
@@ -134,6 +140,7 @@ const DEFAULT_MENU = [
     reviews: 77,
     description: 'Chilled sparkling drink infused with ripe Alfonso mango pulp, fresh mint sprigs, lime, and passion fruit syrup.',
     image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2020/04/17/36254-411306911_large.mp4',
     badge: 'Refreshing',
     available: true,
     spicy: false,
@@ -148,6 +155,7 @@ const DEFAULT_MENU = [
     reviews: 188,
     description: 'Decadent dark chocolate sponge with a warm oozing chocolate ganache center, served with vanilla bean ice cream.',
     image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80',
+    video: 'https://cdn.pixabay.com/video/2020/09/29/51390-466367345_large.mp4',
     badge: "Chef's Choice",
     available: true,
     spicy: false,
@@ -215,7 +223,22 @@ export const api = {
       localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(DEFAULT_MENU));
       return DEFAULT_MENU;
     }
-    return JSON.parse(local);
+    const parsed = JSON.parse(local);
+    let enriched = false;
+    const merged = parsed.map((item) => {
+      if (!item.video && !item.videoUrl) {
+        const def = DEFAULT_MENU.find((d) => d.id === item.id);
+        if (def && def.video) {
+          enriched = true;
+          return { ...item, video: def.video };
+        }
+      }
+      return item;
+    });
+    if (enriched) {
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(merged));
+    }
+    return merged;
   },
 
   addMenuItem: async (newItem) => {

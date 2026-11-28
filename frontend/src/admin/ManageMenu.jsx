@@ -19,6 +19,7 @@ export default function ManageMenu() {
     rating: 4.8,
     description: '',
     image: '',
+    video: '',
     badge: '',
     spicy: false,
     available: true
@@ -44,6 +45,7 @@ export default function ManageMenu() {
       rating: 4.8,
       description: '',
       image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+      video: '',
       badge: '',
       spicy: false,
       available: true
@@ -393,6 +395,24 @@ export default function ManageMenu() {
                   onChange={(e) => setFormData({ ...formData, image: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[44px]"
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Product Sizzle Video URL (MP4 / Web Video - Optional)
+                </label>
+                <input
+                  type="url"
+                  value={formData.video || formData.videoUrl || ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, video: e.target.value, videoUrl: e.target.value })
+                  }
+                  placeholder="https://.../video.mp4"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[44px]"
+                />
+                <p className="text-[10px] text-gray-400 mt-0.5">
+                  Allows diners to watch a live chef cooking or food video reel for this dish.
+                </p>
               </div>
 
               <div>

@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ChefHat, CheckCircle2, Clock, MapPin, Navigation, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { ChefHat, CheckCircle2, Clock, MapPin, Navigation, Sparkles, UtensilsCrossed, Video, Play, X, Volume2, VolumeX, Eye } from 'lucide-react';
 
 export default function LiveOrderTracker({ order, tableNumber, orderType }) {
   // Simulated or live order stages: 'confirmed' -> 'preparing' -> 'ready' -> 'served'
   const [currentStage, setCurrentStage] = useState(order?.status === 'ready' ? 2 : order?.status === 'completed' ? 3 : 1);
   const [estimatedMinutes, setEstimatedMinutes] = useState(14);
+  const [isCamOpen, setIsCamOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [liveTime, setLiveTime] = useState(new Date().toLocaleTimeString('en-IN'));
 
   useEffect(() => {
     // If order has a real status from DB, use it
@@ -17,7 +20,14 @@ export default function LiveOrderTracker({ order, tableNumber, orderType }) {
       setEstimatedMinutes((prev) => (prev > 2 ? prev - 1 : 2));
     }, 45000);
 
-    return () => clearInterval(timer);
+    const clockTimer = setInterval(() => {
+      setLiveTime(new Date().toLocaleTimeString('en-IN'));
+    }, 1000);
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(clockTimer);
+    };
   }, [order?.status]);
 
   const stages = [
@@ -35,7 +45,7 @@ export default function LiveOrderTracker({ order, tableNumber, orderType }) {
     <div className="bg-white rounded-3xl p-4 sm:p-6 border border-emerald-100 shadow-md space-y-5 text-left">
       
       {/* Header with Live Badge */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <span className="relative flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -43,11 +53,86 @@ export default function LiveOrderTracker({ order, tableNumber, orderType }) {
           </span>
           <h3 className="font-black text-sm text-gray-900 tracking-tight">Live Kitchen & Table Tracker</h3>
         </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-black border border-emerald-200">
-          <Clock className="w-3.5 h-3.5 text-emerald-600" />
-          <span>ETA ~{estimatedMinutes} mins</span>
+        
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsCamOpen(!isCamOpen)}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black transition-all shadow-xs active:scale-95 ${
+              isCamOpen
+                ? 'bg-rose-500 text-white shadow-rose-500/25'
+                : 'bg-slate-900 hover:bg-black text-amber-300 border border-slate-700'
+            }`}
+          >
+            <Video className="w-3.5 h-3.5 animate-pulse" />
+            <span>{isCamOpen ? 'Close Live Cam' : 'Watch Live Kitchen Cam'}</span>
+          </button>
+
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-black border border-emerald-200">
+            <Clock className="w-3.5 h-3.5 text-emerald-600" />
+            <span>ETA ~{estimatedMinutes} mins</span>
+          </div>
         </div>
       </div>
+
+      {/* Live Kitchen Stream Video Feed */}
+      {isCamOpen && (
+        <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-700 shadow-xl animate-in zoom-in-95 duration-200">
+          <video
+            src="https://cdn.pixabay.com/video/2020/05/25/40130-425256247_large.mp4"
+            autoPlay
+            loop
+            muted={isMuted}
+            playsInline
+            className="w-full h-48 sm:h-56 object-cover opacity-90"
+          />
+
+          {/* Video Feed Overlay HUD */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/60 pointer-events-none" />
+
+          {/* Top Video Header */}
+          <div className="absolute top-2.5 inset-x-3 flex items-center justify-between text-white text-[11px]">
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[9px] uppercase tracking-wider animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                LIVE STREAM
+              </span>
+              <span className="font-mono text-gray-200 text-[10px] font-bold">
+                CAM-01 • {liveTime}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => setIsMuted(!isMuted)}
+                className="p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20"
+                title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+              >
+                {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-amber-400" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCamOpen(false)}
+                className="p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Video Meta */}
+          <div className="absolute bottom-2.5 inset-x-3 flex items-end justify-between text-white text-[10px] font-bold">
+            <div>
+              <span className="text-amber-300 font-black block text-xs">Live Order #{order?.orderId || order?.id}</span>
+              <span className="text-gray-300 font-medium">Main Kitchen: Frying, Grilling & Preparation</span>
+            </div>
+            <span className="text-emerald-400 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded border border-emerald-500/30">
+              HD 1080p 60fps
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 1. Interactive Visual Floor Map / Radar */}
       <div className="relative rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-zinc-900 p-4 text-white overflow-hidden shadow-lg border border-slate-800">
@@ -68,15 +153,25 @@ export default function LiveOrderTracker({ order, tableNumber, orderType }) {
         <div className="relative z-10 flex items-center justify-between py-2 sm:py-4 px-2 sm:px-4">
           
           {/* Node 1: Kitchen Station */}
-          <div className="flex flex-col items-center text-center space-y-1.5">
-            <div className="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/40 border border-brand-300">
+          <button
+            type="button"
+            onClick={() => setIsCamOpen(!isCamOpen)}
+            className="flex flex-col items-center text-center space-y-1.5 group cursor-pointer focus:outline-none"
+            title="Click to toggle Live Kitchen Cam stream"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/40 border border-brand-300 group-hover:scale-105 transition-transform">
               <ChefHat className="w-6 h-6 animate-bounce" />
             </div>
             <div>
-              <span className="font-extrabold text-[11px] text-white block">Main Kitchen</span>
-              <span className="text-[9px] text-brand-300 font-mono">Live Station 01</span>
+              <span className="font-extrabold text-[11px] text-white block group-hover:text-amber-300 transition-colors">
+                Main Kitchen
+              </span>
+              <span className="text-[9px] text-brand-300 font-mono flex items-center justify-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Cam 01
+              </span>
             </div>
-          </div>
+          </button>
 
           {/* Path Connector with Animated Dash & Moving Runner */}
           <div className="flex-1 px-4 relative flex flex-col items-center">

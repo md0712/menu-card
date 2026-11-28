@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart, Plus, Minus, Star, Flame, Eye } from 'lucide-react';
+import { Heart, Plus, Minus, Star, Flame, Eye, Play } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import FoodDetailModal from './FoodDetailModal';
@@ -34,6 +34,12 @@ export default function FoodCard({ item }) {
 
         {/* Badges on top left */}
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1 items-start max-w-[70%]">
+          {(item.video || item.videoUrl) && (
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-black/75 backdrop-blur-md text-amber-300 border border-amber-400/40 shadow-xs">
+              <Play className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
+              <span>Video</span>
+            </span>
+          )}
           {item.badge && (
             <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
               {item.badge}
