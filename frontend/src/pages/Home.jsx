@@ -1,17 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ArrowRight, Flame, Award, Star, UtensilsCrossed } from 'lucide-react';
+import {
+  Sparkles,
+  ArrowRight,
+  Flame,
+  Award,
+  Star,
+  UtensilsCrossed,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Plus,
+  X
+} from 'lucide-react';
 import { api } from '../services/api';
 import FoodCard from '../components/FoodCard';
 import CategoryList from '../components/CategoryList';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 
 export default function Home() {
   const [categories, setCategories] = useState([]);
   const [featuredItems, setFeaturedItems] = useState([]);
   const [activeCategory, setActiveCategory] = useState('all');
   const [loading, setLoading] = useState(true);
-  const { tableNumber } = useCart();
+  const { tableNumber, setTableNumber, orderType, setOrderType, addToCart } = useCart();
+  const { settings } = useSettings();
+
+  // Sliding Products State
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [addedItemNotice, setAddedItemNotice] = useState(null);
+
+  // Table Change Modal State
+  const [showTableModal, setShowTableModal] = useState(false);
+  const [tempTableInput, setTempTableInput] = useState(tableNumber);
 
   useEffect(() => {
     async function loadData() {
@@ -28,39 +51,156 @@ export default function Home() {
     loadData();
   }, []);
 
+  const shopBgImage =
+    settings?.heroBannerImage ||
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80';
+
+  const defaultSlides = [
+    {
+      id: 'm1',
+      name: 'Truffle Mushroom Pizza',
+      price: 349,
+      rating: 4.8,
+      reviews: 124,
+      badge: "Chef's Choice",
+      image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80',
+      description: 'Crispy sourdough base topped with roasted wild mushrooms, truffle oil drizzle, and fresh mozzarella.'
+    },
+    {
+      id: 'm4',
+      name: 'Signature Butter Chicken Biryani',
+      price: 399,
+      rating: 4.9,
+      reviews: 210,
+      badge: "Today's Star Special",
+      image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
+      description: 'Slow dum-cooked basmati rice with velvety aromatic makhani gravy and roasted tender chicken.'
+    },
+    {
+      id: 'm2',
+      name: 'Peri-Peri Smoked Burger',
+      price: 269,
+      rating: 4.7,
+      reviews: 98,
+      badge: 'Popular',
+      image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
+      description: 'Juicy grilled chicken patty layered with smoked cheddar, caramelized onions, and peri-peri glaze.'
+    },
+    {
+      id: 'm3',
+      name: 'Crispy Paneer Loaded Sliders',
+      price: 229,
+      rating: 4.6,
+      reviews: 80,
+      badge: 'Trending',
+      image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80',
+      description: 'Panko crumb fried cottage cheese, tangy mint mayo, and pickled slaw in toasted brioche buns.'
+    }
+  ];
+
+  const slidingProducts = featuredItems.length > 0 ? featuredItems.slice(0, 5) : defaultSlides;
+
+  // Auto-play sliding products
+  useEffect(() => {
+    if (isPaused || slidingProducts.length <= 1) return;
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % slidingProducts.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [isPaused, slidingProducts.length]);
+
+  const handlePrevSlide = (e) => {
+    e?.stopPropagation();
+    setActiveSlide((prev) => (prev - 1 + slidingProducts.length) % slidingProducts.length);
+  };
+
+  const handleNextSlide = (e) => {
+    e?.stopPropagation();
+    setActiveSlide((prev) => (prev + 1) % slidingProducts.length);
+  };
+
+  const handleQuickAdd = (item, e) => {
+    e?.stopPropagation();
+    addToCart(item);
+    setAddedItemNotice(item.name);
+    setTimeout(() => {
+      setAddedItemNotice(null);
+    }, 2000);
+  };
+
   const trendingItems = featuredItems.slice(0, 4);
   const chefSpecials = featuredItems.filter((i) => i.badge === "Chef's Choice" || i.rating >= 4.8).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-gray-50/50 pb-20 overflow-x-hidden">
       
-      {/* Hero Section - Mobile First */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-dark-900 via-dark-800 to-amber-950 text-white py-10 sm:py-16 md:py-20 px-3 sm:px-6 lg:px-8">
-        <div className="absolute top-0 right-0 w-72 sm:w-96 h-72 sm:h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* Hero Section with Shop Background & Side-by-Side Sliding Products */}
+      <section className="relative overflow-hidden text-white py-12 sm:py-16 md:py-20 px-3 sm:px-6 lg:px-8">
+        
+        {/* Background Shop Image with Atmospheric Gradient Scrim */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <img
+            src={shopBgImage}
+            alt="Shop Background"
+            className="w-full h-full object-cover object-center filter brightness-[0.30] contrast-[1.12] scale-105 transform duration-1000 ease-out"
+          />
+          {/* Atmospheric Layering Gradients */}
+          <div className="absolute inset-0 bg-gradient-to-r from-dark-950 via-dark-900/95 to-dark-950/80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-dark-950/90 via-transparent to-black/60" />
+          {/* Ambient Warm Glow Highlights */}
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 right-0 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
+        </div>
 
-        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
+          {/* Left Column: Heading, In-The-Table Badge, CTAs, Metrics */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[11px] sm:text-xs font-bold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-              TABLE #{tableNumber} CONNECTED • SMART DIGITAL MENU
+            
+            {/* IN THE TABLE: Interactive Connected Table Pill */}
+            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 p-1.5 pl-3 pr-2 rounded-full bg-black/50 border border-white/20 backdrop-blur-md text-white shadow-xl text-[11px] sm:text-xs font-bold tracking-wide">
+              <span className="flex h-2.5 w-2.5 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span className="text-gray-200">
+                {orderType === 'dine_in' ? (
+                  <>
+                    Table <span className="text-amber-400 font-black text-xs sm:text-sm">#{tableNumber}</span> Connected • Smart Digital Menu
+                  </>
+                ) : (
+                  <>Takeaway Mode • Pickup Counter</>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTempTableInput(tableNumber);
+                  setShowTableModal(true);
+                }}
+                className="ml-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition-all flex items-center gap-1 active:scale-95"
+              >
+                <span>Change Table</span>
+                <span>✏️</span>
+              </button>
             </div>
 
-            <h1 className="text-2xl xs:text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+            <h1 className="text-3xl xs:text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
               Delight In Every Bite, <br className="hidden sm:inline" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-amber-300">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-amber-300 to-amber-400">
                 Ordered From Your Table
               </span>
             </h1>
 
-            <p className="text-xs sm:text-sm md:text-base text-gray-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-xs sm:text-sm md:text-base text-gray-300 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
               Explore freshly prepared artisan cuisine crafted by top chefs. Customize your spice, save favorites, and send your order straight to the kitchen or captain on WhatsApp.
             </p>
 
+            {/* CTAs */}
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
               <Link
                 to="/menu"
-                className="w-full sm:w-auto px-6 sm:px-8 py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-500/30 active:scale-95 transition-all min-h-[48px]"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 via-amber-500 to-brand-500 hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-brand-500/30 active:scale-95 transition-all min-h-[48px]"
               >
                 <span>Browse Full Menu</span>
                 <ArrowRight className="w-4 h-4" />
@@ -68,71 +208,261 @@ export default function Home() {
 
               <Link
                 to="/orders"
-                className="w-full sm:w-auto px-5 sm:px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 backdrop-blur-md transition-all min-h-[48px]"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 backdrop-blur-md transition-all min-h-[48px]"
               >
                 <span>Track Orders</span>
               </Link>
             </div>
 
             {/* Quick Metrics */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 sm:pt-6 border-t border-white/10 text-center sm:text-left">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 sm:pt-6 border-t border-white/15 text-center sm:text-left">
               <div>
                 <p className="text-lg sm:text-2xl font-black text-amber-400">100%</p>
-                <p className="text-[10px] sm:text-xs text-gray-400">Fresh Ingredients</p>
+                <p className="text-[10px] sm:text-xs text-gray-300 font-medium">Fresh Ingredients</p>
               </div>
               <div>
                 <p className="text-lg sm:text-2xl font-black text-brand-400">15-20m</p>
-                <p className="text-[10px] sm:text-xs text-gray-400">Quick Prep Time</p>
+                <p className="text-[10px] sm:text-xs text-gray-300 font-medium">Quick Prep Time</p>
               </div>
               <div>
                 <p className="text-lg sm:text-2xl font-black text-emerald-400">4.9 ★</p>
-                <p className="text-[10px] sm:text-xs text-gray-400">Customer Rating</p>
+                <p className="text-[10px] sm:text-xs text-gray-300 font-medium">Customer Rating</p>
               </div>
             </div>
           </div>
 
-          {/* Right Featured Card - Responsive */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="relative w-full max-w-sm">
-              <div className="relative bg-dark-800 border border-slate-700/80 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl">
-                <div className="relative h-44 sm:h-52 rounded-xl sm:rounded-2xl overflow-hidden mb-3">
-                  <img
-                    src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80"
-                    alt="Butter Chicken Biryani"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-2.5 left-2.5 bg-amber-500 text-white text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 rounded-full shadow-xs">
-                    Today's Star Special
+          {/* Right Column: PRODUCTS IS SIDEING (Side-by-side Horizontal Sliding Product Carousel) */}
+          <div className="lg:col-span-5 flex justify-center w-full">
+            <div
+              className="relative w-full max-w-sm sm:max-w-md group"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+            >
+              {/* Radiant Glow Frame */}
+              <div className="absolute -inset-1 bg-gradient-to-r from-brand-500/30 via-amber-500/20 to-brand-500/30 rounded-3xl blur-xl opacity-75 group-hover:opacity-100 transition duration-500 pointer-events-none"></div>
+
+              {/* Glass Carousel Container */}
+              <div className="relative bg-dark-900/90 backdrop-blur-xl border border-white/15 rounded-3xl p-4 sm:p-5 shadow-2xl overflow-hidden">
+                
+                {/* Carousel Header & Counter */}
+                <div className="flex items-center justify-between mb-3 text-xs">
+                  <div className="flex items-center gap-1.5 text-amber-400 font-extrabold uppercase tracking-wider text-[10px] sm:text-xs">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Specialty Spotlight</span>
                   </div>
-                  <div className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-md text-white text-xs font-bold px-2.5 py-1 rounded-lg">
-                    ₹399
+                  <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full text-[10px] font-mono text-gray-300 border border-white/10">
+                    <span className="font-bold text-white">{activeSlide + 1}</span>
+                    <span>/</span>
+                    <span>{slidingProducts.length}</span>
                   </div>
                 </div>
 
-                <h3 className="font-bold text-base sm:text-lg text-white">Signature Butter Chicken Biryani</h3>
-                <p className="text-[11px] sm:text-xs text-gray-400 mt-1 line-clamp-2">
-                  Slow dum-cooked basmati rice with velvety aromatic makhani gravy and roasted tender chicken.
-                </p>
+                {/* Active Slide Item */}
+                {slidingProducts[activeSlide] && (
+                  <div className="relative">
+                    {/* Food Photo Container */}
+                    <div className="relative h-48 sm:h-56 rounded-2xl overflow-hidden mb-3.5 bg-dark-950">
+                      <img
+                        src={slidingProducts[activeSlide].image}
+                        alt={slidingProducts[activeSlide].name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-transparent to-black/30" />
 
-                <div className="mt-3 pt-3 border-t border-slate-700 flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-xs text-amber-400">
-                    <Star className="w-3.5 h-3.5 fill-amber-400" />
-                    <span className="font-bold">4.9</span>
-                    <span className="text-gray-400">(210)</span>
+                      {/* Badge */}
+                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                        <span className="bg-gradient-to-r from-brand-500 to-amber-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md">
+                          {slidingProducts[activeSlide].badge || "Today's Star Special"}
+                        </span>
+                      </div>
+
+                      {/* Price Pill */}
+                      <div className="absolute bottom-2.5 right-2.5 bg-black/80 backdrop-blur-md text-amber-300 text-sm font-black px-3 py-1 rounded-xl border border-white/15 shadow-lg">
+                        ₹{slidingProducts[activeSlide].price}
+                      </div>
+
+                      {/* Left & Right Slide Arrows */}
+                      <button
+                        type="button"
+                        onClick={handlePrevSlide}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all opacity-80 hover:opacity-100 hover:scale-110 active:scale-95 shadow-md"
+                        aria-label="Previous Slide"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextSlide}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all opacity-80 hover:opacity-100 hover:scale-110 active:scale-95 shadow-md"
+                        aria-label="Next Slide"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Dish Title & Rating */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-black text-base sm:text-lg text-white truncate">
+                          {slidingProducts[activeSlide].name}
+                        </h3>
+                        <div className="flex items-center gap-1 text-xs text-amber-400 shrink-0 bg-white/10 px-2 py-0.5 rounded-lg border border-white/10">
+                          <Star className="w-3.5 h-3.5 fill-amber-400" />
+                          <span className="font-extrabold">{slidingProducts[activeSlide].rating || 4.8}</span>
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] sm:text-xs text-gray-300 line-clamp-2 leading-relaxed">
+                        {slidingProducts[activeSlide].description}
+                      </p>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-3">
+                      <Link
+                        to="/menu"
+                        className="text-xs font-bold text-gray-300 hover:text-white transition-colors"
+                      >
+                        Order Now →
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleQuickAdd(slidingProducts[activeSlide], e)}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-brand-500/25 active:scale-95 transition-all"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add to Order</span>
+                      </button>
+                    </div>
+
+                    {/* Added Toast */}
+                    {addedItemNotice && (
+                      <div className="absolute inset-x-2 bottom-3 p-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black text-center shadow-lg flex items-center justify-center gap-1.5 animate-in slide-in-from-bottom-2 duration-150 z-20">
+                        <Check className="w-4 h-4" />
+                        <span>Added to order!</span>
+                      </div>
+                    )}
                   </div>
-                  <Link
-                    to="/menu"
-                    className="text-xs font-bold text-brand-400 hover:text-brand-300 flex items-center gap-1"
-                  >
-                    Order Now →
-                  </Link>
+                )}
+
+                {/* Sliding Navigation Dots */}
+                <div className="flex items-center justify-center gap-1.5 mt-3 pt-2">
+                  {slidingProducts.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        activeSlide === idx
+                          ? 'w-6 bg-brand-400'
+                          : 'w-1.5 bg-white/30 hover:bg-white/50'
+                      }`}
+                      aria-label={`Slide ${idx + 1}`}
+                    />
+                  ))}
                 </div>
+
               </div>
             </div>
           </div>
 
         </div>
       </section>
+
+      {/* Interactive In-The-Table Switcher Modal */}
+      {showTableModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 text-gray-900 space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-black">
+                  🍽️
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-gray-900">Your Dining Table Setup</h3>
+                  <p className="text-[10px] text-gray-500">Select preference & table number</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTableModal(false)}
+                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Dine-In vs Takeaway Toggle */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setOrderType('dine_in')}
+                className={`py-2 rounded-xl text-xs font-bold transition-all ${
+                  orderType === 'dine_in' ? 'bg-brand-500 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                🍽️ Dine-In Table
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderType('takeaway')}
+                className={`py-2 rounded-xl text-xs font-bold transition-all ${
+                  orderType === 'takeaway' ? 'bg-brand-500 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                🛍️ Takeaway Pickup
+              </button>
+            </div>
+
+            {orderType === 'dine_in' && (
+              <div className="space-y-3">
+                <p className="text-xs font-bold text-gray-700">Quick Select Your Table:</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {['1', '2', '3', '4', '5', '6', '8', '12'].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setTempTableInput(num)}
+                      className={`py-2 rounded-xl text-xs font-black transition-all ${
+                        tempTableInput === num
+                          ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25 ring-2 ring-brand-300'
+                          : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
+                      }`}
+                    >
+                      #{num}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-xs font-bold text-gray-600">Other Table #:</span>
+                  <input
+                    type="text"
+                    value={tempTableInput}
+                    onChange={(e) => setTempTableInput(e.target.value)}
+                    className="flex-1 py-1.5 px-3 rounded-xl border border-gray-200 text-xs font-black text-center focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="e.g. 15"
+                  />
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                if (tempTableInput && tempTableInput.trim()) {
+                  setTableNumber(tempTableInput.trim());
+                }
+                setShowTableModal(false);
+              }}
+              className="w-full py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black shadow-lg shadow-brand-500/30 active:scale-98 transition-all"
+            >
+              Confirm Table Selection
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Body Container */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6 sm:mt-10 space-y-8 sm:space-y-12">

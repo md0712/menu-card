@@ -167,6 +167,7 @@ const DEFAULT_SETTINGS = {
   logo: '',
   restaurantName: 'Gourmet Feast',
   tagline: 'Digital QR & WhatsApp Ordering',
+  heroBannerImage: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80',
   whatsappNumber: '919498501925',
   currencySymbol: '₹',
   taxRate: 5,

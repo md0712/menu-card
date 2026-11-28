@@ -26,6 +26,7 @@ export default function Settings() {
     shopName: 'Gourmet Feast',
     restaurantName: 'Gourmet Feast',
     logo: '',
+    heroBannerImage: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80',
     tagline: 'Digital QR & WhatsApp Ordering',
     whatsappNumber: '919498501925',
     currencySymbol: '₹',
@@ -51,7 +52,8 @@ export default function Settings() {
         ...globalSettings,
         shopName: canonicalName,
         restaurantName: canonicalName,
-        logo: globalSettings.logo || ''
+        logo: globalSettings.logo || '',
+        heroBannerImage: globalSettings.heroBannerImage || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80'
       });
     }
   }, [globalSettings]);
@@ -327,6 +329,61 @@ export default function Settings() {
                         ) : null}
                       </div>
                     )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Shop Hero Background Image Setting */}
+              <div className="pt-4 border-t border-gray-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700">
+                      Shop Hero Background Image
+                    </label>
+                    <p className="text-[10px] text-gray-400">
+                      The large ambient restaurant background displayed on the customer home hero section.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 items-start">
+                  {formData.heroBannerImage ? (
+                    <div className="relative w-full sm:w-48 h-24 rounded-2xl overflow-hidden border border-gray-200 bg-gray-900 shrink-0 shadow-xs">
+                      <img
+                        src={formData.heroBannerImage}
+                        alt="Hero Banner Preview"
+                        className="w-full h-full object-cover filter brightness-75"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                      <span className="absolute bottom-1.5 left-2 text-[9px] font-bold text-white bg-black/60 px-2 py-0.5 rounded">
+                        Live Preview
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <div className="flex-1 w-full space-y-2">
+                    <input
+                      type="text"
+                      value={formData.heroBannerImage}
+                      onChange={(e) => setFormData({ ...formData, heroBannerImage: e.target.value })}
+                      placeholder="https://images.unsplash.com/..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            heroBannerImage:
+                              'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80'
+                          })
+                        }
+                        className="text-[11px] font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                      >
+                        Reset to Default Ambience Photo
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
