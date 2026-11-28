@@ -31,11 +31,12 @@ import CustomerProtectedRoute from './components/CustomerProtectedRoute';
 function AppContent() {
   const location = useLocation();
   const isHomePage = location.pathname === '/';
+  const isAdminRoute = location.pathname.startsWith('/admin');
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navbar />
-      <AuthModal />
+      {!isAdminRoute && <Navbar />}
+      {!isAdminRoute && <AuthModal />}
       <main className="flex-1">
         <Routes>
           {/* Customer Facing Routes */}

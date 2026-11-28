@@ -42,52 +42,86 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
 
   return (
     <>
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
+          <div className="flex items-center justify-between h-16 sm:h-20 gap-3">
             
-            {/* Left: Mobile Drawer Trigger & Title */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            {/* Left: Brand Identity & Title */}
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="p-2 -ml-1 text-gray-700 hover:bg-gray-100 rounded-xl md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center"
+                className="p-2 -ml-1 text-gray-700 hover:bg-gray-100 rounded-xl lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center"
                 aria-label="Open Admin Menu"
               >
                 <MenuIcon className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 {shopLogo ? (
                   <img
                     src={shopLogo}
                     alt={shopName}
-                    className="w-7 h-7 rounded-lg object-contain bg-white border border-gray-200"
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain bg-white border border-gray-200 p-0.5 shadow-xs"
                   />
                 ) : (
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center text-white shrink-0 shadow-2xs">
-                    <UtensilsCrossed className="w-4 h-4" />
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center text-white shrink-0 shadow-md shadow-brand-500/20">
+                    <UtensilsCrossed className="w-5 h-5" />
                   </div>
                 )}
-                <span className="font-black text-sm sm:text-base text-gray-900 truncate">
-                  {title}
-                </span>
-                <span className="hidden sm:inline-block text-[11px] text-gray-400 font-bold">
-                  ({shopName})
-                </span>
-                {badge && (
-                  <span className="hidden xs:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                    ● {badge}
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-sm sm:text-base text-gray-900 tracking-tight whitespace-nowrap">
+                      {shopName}
+                    </span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-50 text-brand-600 border border-brand-200 hidden xs:inline-block">
+                      Admin
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-gray-400 font-semibold truncate hidden sm:block">
+                    {title} {badge && `• ${badge}`}
                   </span>
-                )}
+                </div>
               </div>
             </div>
 
+            {/* Center: Desktop Horizontal Navigation Tabs */}
+            <nav className="hidden lg:flex items-center gap-1 bg-gray-100/80 p-1.5 rounded-2xl border border-gray-200/70 text-xs font-bold">
+              {navLinks.map((link) => {
+                const isActive = location.pathname === link.to;
+                const Icon = link.icon;
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all whitespace-nowrap ${
+                      isActive
+                        ? 'bg-brand-500 text-white shadow-sm font-black'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
             {/* Right: Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/"
+                target="_blank"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-brand-600 transition-colors"
+                title="View Live Customer Menu"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Customer Menu</span>
+              </Link>
+
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-100 min-h-[36px]"
+                className="flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden xs:inline">Logout</span>
@@ -96,8 +130,8 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
           </div>
         </div>
 
-        {/* Desktop Horizontal Navigation Tabs */}
-        <div className="hidden md:flex max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 items-center gap-1 overflow-x-auto no-scrollbar border-t border-gray-100 text-xs font-bold py-2">
+        {/* Medium Screen Horizontal Sub-Nav (for tablets 768px-1024px) */}
+        <div className="hidden md:flex lg:hidden max-w-7xl mx-auto px-4 sm:px-6 items-center gap-1 overflow-x-auto no-scrollbar border-t border-gray-100 text-xs font-bold py-2 bg-gray-50/50">
           {navLinks.map((link) => {
             const isActive = location.pathname === link.to;
             const Icon = link.icon;
@@ -105,9 +139,9 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
               <Link
                 key={link.to}
                 to={link.to}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
                   isActive
-                    ? 'bg-brand-500 text-white shadow-xs'
+                    ? 'bg-brand-500 text-white shadow-xs font-black'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
@@ -121,22 +155,22 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
 
       {/* Mobile Slide-over Drawer for Admin */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
 
-          <div className="relative w-4/5 max-w-xs bg-white h-full shadow-2xl flex flex-col justify-between p-5 z-10">
+          <div className="relative w-4/5 max-w-xs bg-white h-full shadow-2xl flex flex-col justify-between p-5 z-10 animate-in slide-in-from-left duration-200">
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-lg bg-brand-500 text-white flex items-center justify-center font-bold">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
                     <h3 className="font-black text-sm text-gray-900">Admin Console</h3>
-                    <p className="text-[10px] text-gray-400">Kitchen & Store CMS</p>
+                    <p className="text-[10px] text-gray-400">{shopName}</p>
                   </div>
                 </div>
                 <button
