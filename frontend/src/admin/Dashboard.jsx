@@ -51,18 +51,24 @@ export default function Dashboard() {
         {/* KPI Metric Cards - 2 cols on mobile, 4 on desktop */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           
-          <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100 shadow-xs flex flex-col justify-between">
+          <Link
+            to="/admin/transactions"
+            className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100 shadow-xs flex flex-col justify-between hover:border-brand-300 hover:shadow-md transition-all group cursor-pointer"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-xs text-gray-400 font-bold uppercase tracking-wider">Total Sales</span>
+              <span className="text-[10px] sm:text-xs text-gray-400 font-bold uppercase tracking-wider group-hover:text-brand-600 transition-colors">Total Sales</span>
               <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                 <DollarSign className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-2">
               <h3 className="text-lg sm:text-2xl font-black text-gray-900">₹{totalRevenue.toFixed(0)}</h3>
-              <p className="text-[10px] text-emerald-600 font-semibold">{orders.length} orders total</p>
+              <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                <span>View Transactions</span>
+                <span>→</span>
+              </p>
             </div>
-          </div>
+          </Link>
 
           <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100 shadow-xs flex flex-col justify-between">
             <div className="flex items-center justify-between">

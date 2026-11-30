@@ -17,6 +17,7 @@ import Dashboard from './admin/Dashboard';
 import ManageMenu from './admin/ManageMenu';
 import ManageCategories from './admin/ManageCategories';
 import ManageOrders from './admin/ManageOrders';
+import ManageTransactions from './admin/ManageTransactions';
 import ManageCustomers from './admin/ManageCustomers';
 import Settings from './admin/Settings';
 
@@ -85,6 +86,14 @@ function AppContent() {
             element={
               <AdminProtectedRoute>
                 <ManageOrders />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/transactions"
+            element={
+              <AdminProtectedRoute>
+                <ManageTransactions />
               </AdminProtectedRoute>
             }
           />

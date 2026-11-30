@@ -26,7 +26,8 @@ const STORAGE_KEYS = {
   ORDERS: 'digital_menu_orders',
   SETTINGS: 'digital_menu_settings',
   ADMIN_AUTH: 'digital_menu_admin_auth',
-  CUSTOMERS: 'digital_menu_customers'
+  CUSTOMERS: 'digital_menu_customers',
+  TRANSACTIONS: 'digital_menu_transactions'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -344,6 +345,227 @@ export const api = {
     const updated = orders.map((o) => (o.id === orderId || o.orderId === orderId ? { ...o, status: newStatus } : o));
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(updated));
     return updated.find((o) => o.id === orderId || o.orderId === orderId);
+  },
+
+  // Transactions & Financial Records (Firestore + Express + LocalStorage)
+  getTransactions: async (filters = {}) => {
+    // 1. Try Express Backend API
+    try {
+      const params = new URLSearchParams();
+      if (filters.search) params.append('search', filters.search);
+      if (filters.status && filters.status !== 'all') params.append('status', filters.status);
+      if (filters.paymentMethod && filters.paymentMethod !== 'all') params.append('paymentMethod', filters.paymentMethod);
+      if (filters.startDate) params.append('startDate', filters.startDate);
+      if (filters.endDate) params.append('endDate', filters.endDate);
+
+      const res = await fetch(`${API_BASE}/transactions?${params.toString()}`, {
+        headers: getAuthHeaders(),
+        signal: AbortSignal.timeout(2000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(data));
+          return data;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Try Firestore
+    if (db) {
+      try {
+        const q = query(collection(db, 'transactions'), orderBy('createdAt', 'desc'));
+        const snap = await Promise.race([
+          getDocs(q),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (snap && !snap.empty) {
+          const list = snap.docs.map((d) => ({ id: d.id, transactionId: d.id, ...d.data() }));
+          localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(list));
+          return list;
+        }
+      } catch (_) {}
+    }
+
+    // 3. Fallback to LocalStorage
+    const cached = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (_) {}
+    }
+
+    // 4. Synthesize transactions from existing orders if no dedicated transactions exist yet
+    const orders = await api.getOrders();
+    const synthesized = orders.map((o) => ({
+      id: `TXN-${o.orderId || o.id}`,
+      transactionId: `TXN-${o.orderId || o.id}`,
+      orderId: o.orderId || o.id,
+      customerName: o.customerName || 'Guest Diner',
+      customerPhone: o.customerPhone || '',
+      tableNumber: o.tableNumber || '1',
+      orderType: o.orderType || 'dine_in',
+      items: o.items || [],
+      subTotal: o.subTotal || o.grandTotal || 0,
+      taxAmount: o.taxAmount || 0,
+      serviceCharge: o.serviceCharge || 0,
+      discount: 0,
+      grandTotal: o.grandTotal || 0,
+      paymentMethod: o.paymentMethod || 'UPI',
+      paymentStatus: o.paymentStatus === 'paid' || o.status === 'completed' ? 'Completed' : 'Pending',
+      referenceId: `REF-${o.orderId || Math.floor(100000 + Math.random() * 900000)}`,
+      settledBy: 'Admin Cashier',
+      notes: `Order for Table #${o.tableNumber || '1'}`,
+      createdAt: o.createdAt || new Date().toISOString()
+    }));
+
+    if (synthesized.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(synthesized));
+    }
+    return synthesized;
+  },
+
+  getTransactionStats: async () => {
+    try {
+      const res = await fetch(`${API_BASE}/transactions/stats`, {
+        headers: getAuthHeaders(),
+        signal: AbortSignal.timeout(2000)
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    // Local calculation fallback
+    const transactions = await api.getTransactions();
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    let totalRevenue = 0;
+    let todayRevenue = 0;
+    let completedCount = 0;
+    let pendingCount = 0;
+    let refundedCount = 0;
+    const paymentBreakdown = { UPI: 0, Cash: 0, Card: 0, NetBanking: 0, Counter: 0, 'WhatsApp Pay': 0 };
+
+    transactions.forEach((t) => {
+      const amt = Number(t.grandTotal) || 0;
+      const isCompleted = t.paymentStatus?.toLowerCase() === 'completed';
+      const isPending = t.paymentStatus?.toLowerCase() === 'pending';
+      const isRefunded = t.paymentStatus?.toLowerCase() === 'refunded';
+
+      if (isCompleted) {
+        totalRevenue += amt;
+        completedCount++;
+        if (new Date(t.createdAt) >= startOfToday) {
+          todayRevenue += amt;
+        }
+        const method = t.paymentMethod || 'UPI';
+        paymentBreakdown[method] = (paymentBreakdown[method] || 0) + amt;
+      } else if (isPending) {
+        pendingCount++;
+      } else if (isRefunded) {
+        refundedCount++;
+      }
+    });
+
+    return {
+      totalRevenue,
+      todayRevenue,
+      completedCount,
+      pendingCount,
+      refundedCount,
+      totalCount: transactions.length,
+      averageOrderValue: completedCount > 0 ? Math.round(totalRevenue / completedCount) : 0,
+      paymentBreakdown
+    };
+  },
+
+  createTransaction: async (txnData) => {
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const uniqueId = `TXN-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newTxn = {
+      ...txnData,
+      id: uniqueId,
+      transactionId: uniqueId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    // 1. Firestore Sync
+    if (db) {
+      try {
+        await setDoc(doc(db, 'transactions', uniqueId), newTxn);
+      } catch (_) {}
+    }
+
+    // 2. Express Backend Sync
+    try {
+      await fetch(`${API_BASE}/transactions`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(newTxn),
+        signal: AbortSignal.timeout(2000)
+      });
+    } catch (_) {}
+
+    // 3. LocalStorage Sync
+    const existing = await api.getTransactions();
+    const updated = [newTxn, ...existing.filter((t) => t.id !== uniqueId && t.transactionId !== uniqueId)];
+    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updated));
+    return newTxn;
+  },
+
+  updateTransactionStatus: async (txnId, updatePayload) => {
+    const payload = typeof updatePayload === 'string' ? { paymentStatus: updatePayload } : updatePayload;
+
+    // 1. Firestore Sync
+    if (db) {
+      try {
+        await updateDoc(doc(db, 'transactions', txnId), payload);
+      } catch (_) {}
+    }
+
+    // 2. Express Backend Sync
+    try {
+      await fetch(`${API_BASE}/transactions/${txnId}/status`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(2000)
+      });
+    } catch (_) {}
+
+    // 3. LocalStorage Sync
+    const txns = await api.getTransactions();
+    const updated = txns.map((t) => (t.id === txnId || t.transactionId === txnId ? { ...t, ...payload } : t));
+    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updated));
+    return updated.find((t) => t.id === txnId || t.transactionId === txnId);
+  },
+
+  deleteTransaction: async (txnId) => {
+    // 1. Firestore Sync
+    if (db) {
+      try {
+        await deleteDoc(doc(db, 'transactions', txnId));
+      } catch (_) {}
+    }
+
+    // 2. Express Backend Sync
+    try {
+      await fetch(`${API_BASE}/transactions/${txnId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+        signal: AbortSignal.timeout(2000)
+      });
+    } catch (_) {}
+
+    // 3. LocalStorage Sync
+    const txns = await api.getTransactions();
+    const updated = txns.filter((t) => t.id !== txnId && t.transactionId !== txnId);
+    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updated));
+    return { success: true };
   },
 
   // Settings

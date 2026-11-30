@@ -1,4 +1,5 @@
 import { OrderModel } from '../models/Order.js';
+import { TransactionModel } from '../models/Transaction.js';
 import { isConnectedToMongo } from '../config/database.js';
 import { generateOrderId } from '../utils/generateOrderId.js';
 import { notificationService } from '../services/notificationService.js';
@@ -57,6 +58,37 @@ export const createOrder = async (req, res) => {
       inMemoryOrders.unshift(savedOrder);
     }
 
+    // Auto-record transaction entry in database
+    try {
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const txnId = `TXN-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const txnRecord = {
+        transactionId: txnId,
+        orderId: uniqueId,
+        customerName: orderData.customerName,
+        customerPhone: orderData.customerPhone,
+        tableNumber: orderData.tableNumber,
+        orderType: orderData.orderType,
+        items: orderData.items,
+        subTotal: orderData.subTotal,
+        taxAmount: orderData.taxAmount,
+        serviceCharge: orderData.serviceCharge,
+        discount: 0,
+        grandTotal: orderData.grandTotal,
+        paymentMethod: orderData.paymentMethod || 'UPI',
+        paymentStatus: orderData.paymentStatus === 'paid' ? 'Completed' : 'Pending',
+        referenceId: `REF-${Math.floor(100000 + Math.random() * 900000)}`,
+        settledBy: 'System Auto',
+        notes: `Order placed for Table #${orderData.tableNumber}`,
+      };
+
+      if (isConnectedToMongo) {
+        await TransactionModel.create(txnRecord);
+      }
+    } catch (txnErr) {
+      console.warn('Auto transaction recording notice:', txnErr.message);
+    }
+
     notificationService.notifyKitchen(savedOrder);
 
     // Automatically send bill to customer WhatsApp in the background
@@ -96,6 +128,14 @@ export const updateOrderStatus = async (req, res) => {
         { new: true }
       );
       if (updated) {
+        if (status === 'completed') {
+          try {
+            await TransactionModel.findOneAndUpdate(
+              { orderId: updated.orderId || id },
+              { paymentStatus: 'Completed' }
+            );
+          } catch (_) {}
+        }
         notificationService.notifyCustomer(updated, status);
         return res.json(updated);
       }

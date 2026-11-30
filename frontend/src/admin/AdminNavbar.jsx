@@ -5,6 +5,7 @@ import {
   X,
   LayoutDashboard,
   Clock,
+  Receipt,
   Users,
   Utensils,
   UtensilsCrossed,
@@ -34,6 +35,7 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
   const navLinks = [
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/admin/orders', label: 'Live Orders', icon: Clock },
+    { to: '/admin/transactions', label: 'Transactions', icon: Receipt },
     { to: '/admin/customers', label: 'Customers', icon: Users },
     { to: '/admin/menu', label: 'Menu Dishes', icon: Utensils },
     { to: '/admin/categories', label: 'Categories', icon: Layers },
