@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Check,
   Plus,
+  Clock,
   X
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -88,7 +89,7 @@ export default function Home() {
     <div className="min-h-screen bg-gray-50/50 pb-20 overflow-x-hidden">
       
       {/* Hero Section with Shop Background & Side-by-Side Sliding Products */}
-      <section className="relative overflow-hidden text-white py-12 sm:py-16 md:py-20 px-3 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden text-white py-5 sm:py-8 lg:py-20 px-3.5 sm:px-6 lg:px-8">
         
         {/* Background Shop Image with Atmospheric Gradient Scrim */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -105,7 +106,191 @@ export default function Home() {
           <div className="absolute bottom-0 right-0 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
         </div>
 
-        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="max-w-7xl mx-auto relative z-10">
+
+          {/* ======================================================== */}
+          {/* MOBILE VIEW HERO (block lg:hidden)                       */}
+          {/* Ultra-sleek, compact, app-like mobile experience          */}
+          {/* ======================================================== */}
+          <div className="block lg:hidden space-y-3.5">
+            {/* Top Table / Smart Digital Menu Badge */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-amber-300 text-[11px] font-black shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span>Table #{tableNumber || '12'} Connected</span>
+              </div>
+              <div className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-300 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
+                <Sparkles className="w-3 h-3 text-amber-400" />
+                <span>Smart Digital Menu</span>
+              </div>
+            </div>
+
+            {/* Heading & Subtitle */}
+            <div className="space-y-1.5 text-left">
+              <h1 className="text-2xl xs:text-3xl font-black tracking-tight leading-tight text-white">
+                Delight In Every Bite,{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-amber-300 to-amber-400">
+                  Ordered From Your Table
+                </span>
+              </h1>
+              <p className="text-xs text-gray-300 font-medium leading-relaxed">
+                Explore freshly prepared artisan cuisine crafted by top chefs.
+              </p>
+            </div>
+
+            {/* Quick Action Buttons (Side by Side on Mobile) */}
+            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <Link
+                to="/menu"
+                className="px-4 py-3 rounded-xl bg-gradient-to-r from-brand-500 via-amber-500 to-brand-500 hover:brightness-110 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-brand-500/30 active:scale-95 transition-all min-h-[44px]"
+              >
+                <span>Browse Menu</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+
+              <Link
+                to="/orders"
+                className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 backdrop-blur-md active:scale-95 transition-all min-h-[44px]"
+              >
+                <Clock className="w-3.5 h-3.5 text-amber-300" />
+                <span>Track Orders</span>
+              </Link>
+            </div>
+
+            {/* Compact Horizontal Metrics Bar */}
+            <div className="flex items-center justify-between py-2 px-3 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-center">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-amber-400">100%</span>
+                <span className="text-[10px] text-gray-300 font-medium">Fresh</span>
+              </div>
+              <span className="text-white/20">•</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-brand-400">15-20m</span>
+                <span className="text-[10px] text-gray-300 font-medium">Quick Prep</span>
+              </div>
+              <span className="text-white/20">•</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-emerald-400">4.9 ★</span>
+                <span className="text-[10px] text-gray-300 font-medium">Customer Rating</span>
+              </div>
+            </div>
+
+            {/* Mobile Specialty Spotlight Card */}
+            {slidingProducts.length > 0 && slidingProducts[activeSlide] ? (
+              <div className="relative mt-2 rounded-2xl bg-dark-900/90 backdrop-blur-xl border border-white/15 p-3.5 shadow-xl overflow-hidden">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1 text-amber-400 text-[10px] font-black uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Specialty Spotlight</span>
+                  </div>
+                  <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full text-[10px] font-mono text-gray-300 border border-white/10">
+                    <span className="font-bold text-white">{activeSlide + 1}</span>
+                    <span>/</span>
+                    <span>{slidingProducts.length}</span>
+                  </div>
+                </div>
+
+                <div className="relative h-44 rounded-xl overflow-hidden mb-2.5 bg-dark-950">
+                  <img
+                    src={slidingProducts[activeSlide].image}
+                    alt={slidingProducts[activeSlide].name}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-dark-950/90 via-transparent to-black/30" />
+
+                  {/* Badge */}
+                  <div className="absolute top-2 left-2">
+                    <span className="bg-gradient-to-r from-brand-500 to-amber-500 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-md">
+                      {slidingProducts[activeSlide].badge || "Today's Star Special"}
+                    </span>
+                  </div>
+
+                  {/* Price Tag */}
+                  <div className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-md text-amber-300 text-xs font-black px-2.5 py-1 rounded-lg border border-white/15 shadow-md">
+                    ₹{slidingProducts[activeSlide].price}
+                  </div>
+
+                  {/* Navigation Arrows */}
+                  <button
+                    type="button"
+                    onClick={handlePrevSlide}
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 text-white border border-white/20 backdrop-blur-md flex items-center justify-center active:scale-90"
+                    aria-label="Previous Slide"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextSlide}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 text-white border border-white/20 backdrop-blur-md flex items-center justify-center active:scale-90"
+                    aria-label="Next Slide"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Dish Info & Quick Add */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="font-black text-sm text-white truncate">
+                        {slidingProducts[activeSlide].name}
+                      </h3>
+                      <div className="flex items-center gap-0.5 text-[10px] text-amber-400 shrink-0 bg-white/10 px-1.5 py-0.5 rounded border border-white/10">
+                        <Star className="w-2.5 h-2.5 fill-amber-400" />
+                        <span className="font-bold">{slidingProducts[activeSlide].rating || 4.8}</span>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-gray-300 line-clamp-1 mt-0.5">
+                      {slidingProducts[activeSlide].description}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleQuickAdd(slidingProducts[activeSlide], e)}
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-brand-500 to-amber-500 text-white font-black text-xs flex items-center gap-1 shadow-md shadow-brand-500/25 active:scale-95 transition-all shrink-0 min-h-[38px]"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {/* Added Toast */}
+                {addedItemNotice && (
+                  <div className="mt-2 p-2 rounded-lg bg-emerald-500 text-white text-[11px] font-black text-center shadow flex items-center justify-center gap-1 animate-in slide-in-from-bottom-2">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Added to order!</span>
+                  </div>
+                )}
+
+                {/* Navigation Dots */}
+                {slidingProducts.length > 1 && (
+                  <div className="flex items-center justify-center gap-1 pt-2">
+                    {slidingProducts.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveSlide(idx)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          activeSlide === idx
+                            ? 'w-5 bg-brand-400'
+                            : 'w-1.5 bg-white/30 hover:bg-white/50'
+                        }`}
+                        aria-label={`Slide ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          {/* ======================================================== */}
+          {/* DESKTOP VIEW HERO (hidden lg:grid)                       */}
+          {/* Exact original 12-col side-by-side layout preserved      */}
+          {/* ======================================================== */}
+          <div className="hidden lg:grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
           {/* Left Column: Heading, CTAs, Metrics */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
@@ -314,6 +499,7 @@ export default function Home() {
             </div>
           </div>
 
+          </div>
         </div>
       </section>
 
