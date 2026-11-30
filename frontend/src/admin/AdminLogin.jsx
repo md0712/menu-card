@@ -47,12 +47,6 @@ export default function AdminLogin() {
           <p className="text-xs text-gray-500">Sign in to manage live orders, menu items & restaurant settings</p>
         </div>
 
-        {/* Demo banner */}
-        <div className="mb-6 p-3 bg-brand-50 border border-brand-200 rounded-xl text-xs text-brand-900 flex items-start gap-2">
-          <span className="font-bold">Demo Login:</span>
-          <span>Username: <b>admin</b> | Password: <b>admin123</b></span>
-        </div>
-
         {error && (
           <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
             {error}

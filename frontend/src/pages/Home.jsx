@@ -51,50 +51,7 @@ export default function Home() {
     settings?.heroBannerImage ||
     'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80';
 
-  const defaultSlides = [
-    {
-      id: 'm1',
-      name: 'Truffle Mushroom Pizza',
-      price: 349,
-      rating: 4.8,
-      reviews: 124,
-      badge: "Chef's Choice",
-      image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80',
-      description: 'Crispy sourdough base topped with roasted wild mushrooms, truffle oil drizzle, and fresh mozzarella.'
-    },
-    {
-      id: 'm4',
-      name: 'Signature Butter Chicken Biryani',
-      price: 399,
-      rating: 4.9,
-      reviews: 210,
-      badge: "Today's Star Special",
-      image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
-      description: 'Slow dum-cooked basmati rice with velvety aromatic makhani gravy and roasted tender chicken.'
-    },
-    {
-      id: 'm2',
-      name: 'Peri-Peri Smoked Burger',
-      price: 269,
-      rating: 4.7,
-      reviews: 98,
-      badge: 'Popular',
-      image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
-      description: 'Juicy grilled chicken patty layered with smoked cheddar, caramelized onions, and peri-peri glaze.'
-    },
-    {
-      id: 'm3',
-      name: 'Crispy Paneer Loaded Sliders',
-      price: 229,
-      rating: 4.6,
-      reviews: 80,
-      badge: 'Trending',
-      image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80',
-      description: 'Panko crumb fried cottage cheese, tangy mint mayo, and pickled slaw in toasted brioche buns.'
-    }
-  ];
-
-  const slidingProducts = featuredItems.length > 0 ? featuredItems.slice(0, 5) : defaultSlides;
+  const slidingProducts = featuredItems.slice(0, 5);
 
   // Auto-play sliding products
   useEffect(() => {
@@ -218,15 +175,35 @@ export default function Home() {
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                     <span>Specialty Spotlight</span>
                   </div>
-                  <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full text-[10px] font-mono text-gray-300 border border-white/10">
-                    <span className="font-bold text-white">{activeSlide + 1}</span>
-                    <span>/</span>
-                    <span>{slidingProducts.length}</span>
-                  </div>
+                  {slidingProducts.length > 0 && (
+                    <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full text-[10px] font-mono text-gray-300 border border-white/10">
+                      <span className="font-bold text-white">{activeSlide + 1}</span>
+                      <span>/</span>
+                      <span>{slidingProducts.length}</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Active Slide Item */}
-                {slidingProducts[activeSlide] && (
+                {/* Empty State when no items added yet */}
+                {slidingProducts.length === 0 ? (
+                  <div className="py-8 sm:py-10 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-brand-500/20 text-brand-400 flex items-center justify-center mx-auto border border-brand-500/30">
+                      <UtensilsCrossed className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-black text-base sm:text-lg text-white">Fresh Cuisine in Kitchen</h3>
+                    <p className="text-xs text-gray-300 max-w-xs mx-auto">
+                      Chef specials will appear here as soon as menu dishes are published.
+                    </p>
+                    <Link
+                      to="/menu"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-brand-500 to-amber-500 text-white font-bold text-xs shadow-md shadow-brand-500/25 active:scale-95 transition-all"
+                    >
+                      <span>Explore Full Menu</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ) : (
+                  slidingProducts[activeSlide] && (
                   <div className="relative">
                     {/* Food Photo Container */}
                     <div className="relative h-48 sm:h-56 rounded-2xl overflow-hidden mb-3.5 bg-dark-950">
@@ -312,24 +289,26 @@ export default function Home() {
                       </div>
                     )}
                   </div>
-                )}
+                ))}
 
                 {/* Sliding Navigation Dots */}
-                <div className="flex items-center justify-center gap-1.5 mt-3 pt-2">
-                  {slidingProducts.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveSlide(idx)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        activeSlide === idx
-                          ? 'w-6 bg-brand-400'
-                          : 'w-1.5 bg-white/30 hover:bg-white/50'
-                      }`}
-                      aria-label={`Slide ${idx + 1}`}
-                    />
-                  ))}
-                </div>
+                {slidingProducts.length > 1 && (
+                  <div className="flex items-center justify-center gap-1.5 mt-3 pt-2">
+                    {slidingProducts.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveSlide(idx)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          activeSlide === idx
+                            ? 'w-6 bg-brand-400'
+                            : 'w-1.5 bg-white/30 hover:bg-white/50'
+                        }`}
+                        aria-label={`Slide ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
 
               </div>
             </div>
@@ -359,53 +338,57 @@ export default function Home() {
         </section>
 
         {/* Trending Dishes - 1 col on 320px, 2 col on 425px+, 4 col on desktop */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 fill-rose-500" />
-                <h2 className="text-lg sm:text-2xl font-black text-gray-900 tracking-tight">
-                  Most Ordered & Trending
-                </h2>
+        {trendingItems.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 fill-rose-500" />
+                  <h2 className="text-lg sm:text-2xl font-black text-gray-900 tracking-tight">
+                    Most Ordered & Trending
+                  </h2>
+                </div>
+                <p className="text-[11px] sm:text-xs text-gray-500">Crowd favorites recommended by our guests</p>
               </div>
-              <p className="text-[11px] sm:text-xs text-gray-500">Crowd favorites recommended by our guests</p>
+              <Link
+                to="/menu"
+                className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1"
+              >
+                <span>See Menu</span>
+                <span>→</span>
+              </Link>
             </div>
-            <Link
-              to="/menu"
-              className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1"
-            >
-              <span>See Menu</span>
-              <span>→</span>
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {trendingItems.map((item) => (
-              <FoodCard key={item.id || item._id} item={item} />
-            ))}
-          </div>
-        </section>
+            <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {trendingItems.map((item) => (
+                <FoodCard key={item.id || item._id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Chef's Signature Section */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
-                <h2 className="text-lg sm:text-2xl font-black text-gray-900 tracking-tight">
-                  Chef's Special Recommendations
-                </h2>
+        {chefSpecials.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
+                  <h2 className="text-lg sm:text-2xl font-black text-gray-900 tracking-tight">
+                    Chef's Special Recommendations
+                  </h2>
+                </div>
+                <p className="text-[11px] sm:text-xs text-gray-500">Handpicked gourmet creations crafted with passion</p>
               </div>
-              <p className="text-[11px] sm:text-xs text-gray-500">Handpicked gourmet creations crafted with passion</p>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {chefSpecials.map((item) => (
-              <FoodCard key={item.id || item._id} item={item} />
-            ))}
-          </div>
-        </section>
+            <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {chefSpecials.map((item) => (
+                <FoodCard key={item.id || item._id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Contactless Ordering Steps */}
         <section className="bg-gradient-to-r from-brand-50 to-amber-50 rounded-2xl sm:rounded-3xl border border-brand-100 p-5 sm:p-8">

@@ -1,36 +1,7 @@
 import { MenuModel } from '../models/Menu.js';
 import { isConnectedToMongo } from '../config/database.js';
 
-let inMemoryMenu = [
-  {
-    id: 'm1',
-    name: 'Truffle Mushroom Pizza',
-    category: 'pizzas',
-    price: 349,
-    isVeg: true,
-    rating: 4.8,
-    reviews: 124,
-    description: 'Crispy sourdough base topped with roasted wild mushrooms and truffle oil.',
-    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80',
-    badge: "Chef's Choice",
-    available: true,
-    spicy: false,
-  },
-  {
-    id: 'm2',
-    name: 'Peri-Peri Smoked Burger',
-    category: 'burgers',
-    price: 269,
-    isVeg: false,
-    rating: 4.7,
-    reviews: 98,
-    description: 'Grilled chicken patty with smoked cheddar, caramelized onions, and peri-peri glaze.',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
-    badge: 'Popular',
-    available: true,
-    spicy: true,
-  }
-];
+let inMemoryMenu = [];
 
 export const getMenuItems = async (req, res) => {
   try {

@@ -1,7 +1,7 @@
 import { generateOrderId } from '../utils/generateOrderId.js';
 
 // In-Memory store fallback
-let mockOrders = [];
+let liveOrders = [];
 
 export const orderService = {
   create: async (orderData) => {
@@ -11,16 +11,16 @@ export const orderService = {
       status: 'pending',
       createdAt: new Date().toISOString()
     };
-    mockOrders.unshift(newOrder);
+    liveOrders.unshift(newOrder);
     return newOrder;
   },
 
   getAll: async () => {
-    return mockOrders;
+    return liveOrders;
   },
 
   updateStatus: async (orderId, status) => {
-    const order = mockOrders.find((o) => o.id === orderId);
+    const order = liveOrders.find((o) => o.id === orderId);
     if (order) {
       order.status = status;
       return order;

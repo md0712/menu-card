@@ -14,9 +14,11 @@ import {
   UtensilsCrossed,
   Eye,
   RefreshCw,
-  Globe
+  Globe,
+  Database
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
+import { api } from '../services/api';
 import AdminNavbar from './AdminNavbar';
 
 export default function Settings() {
@@ -42,7 +44,23 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [selectedTableQR, setSelectedTableQR] = useState('1');
   const [logoInputMode, setLogoInputMode] = useState('upload'); // 'upload' | 'url'
+  const [clearingMock, setClearingMock] = useState(false);
+  const [clearedNotice, setClearedNotice] = useState(false);
   const fileInputRef = useRef(null);
+
+  const handleClearMockData = () => {
+    if (window.confirm('Are you sure you want to purge all mock sample dishes (m1-m8), test orders, and local cache? Your real saved settings will be preserved.')) {
+      setClearingMock(true);
+      api.clearMockData();
+      setTimeout(() => {
+        setClearingMock(false);
+        setClearedNotice(true);
+        setTimeout(() => {
+          window.location.reload();
+        }, 1200);
+      }, 400);
+    }
+  };
 
   // Sync initial form data from globalSettings
   useEffect(() => {
@@ -576,6 +594,36 @@ export default function Settings() {
                 <Download className="w-4 h-4" />
                 <span>Open / Download Standee</span>
               </a>
+            </div>
+
+            {/* Clean Slate & Mock Data Purge */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-3">
+              <div>
+                <h2 className="font-black text-sm sm:text-base text-gray-900 mb-1 flex items-center gap-2">
+                  <Database className="w-5 h-5 text-rose-500" />
+                  <span>Clean Slate & Cache Reset</span>
+                </h2>
+                <p className="text-[11px] text-gray-500">
+                  Purge legacy mock dishes (m1-m8), demo orders, and reset local storage for a fresh live menu.
+                </p>
+              </div>
+
+              {clearedNotice ? (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span>Mock data purged successfully! Refreshing...</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleClearMockData}
+                  disabled={clearingMock}
+                  className="w-full py-3 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs flex items-center justify-center gap-2 transition-colors active:scale-98 min-h-[44px]"
+                >
+                  <Trash2 className="w-4 h-4 text-rose-500" />
+                  <span>{clearingMock ? 'Purging Cache...' : 'Purge All Mock Data & Reset Local Cache'}</span>
+                </button>
+              )}
             </div>
 
           </div>
