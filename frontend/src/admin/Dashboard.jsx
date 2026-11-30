@@ -202,7 +202,7 @@ export default function Dashboard() {
   const activeBar = daysData[activeBarIndex] || daysData[daysData.length - 1];
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-20">
+    <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-20 lg:pl-64">
       <AdminNavbar title="Restaurant Overview" badge="Live Admin" />
 
       {/* Main Container */}

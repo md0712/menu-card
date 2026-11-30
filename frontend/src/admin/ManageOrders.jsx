@@ -66,7 +66,7 @@ export default function ManageOrders() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50/70 pb-20">
+    <div className="min-h-screen bg-gray-50/70 pb-20 lg:pl-64">
       
       <AdminNavbar title="Live Kitchen Orders" badge={`${orders.length} total`} />
 

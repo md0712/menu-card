@@ -154,7 +154,7 @@ export default function Settings() {
   const activeShopName = formData.shopName || formData.restaurantName || 'Gourmet Feast';
 
   return (
-    <div className="min-h-screen bg-gray-50/70 pb-24">
+    <div className="min-h-screen bg-gray-50/70 pb-24 lg:pl-64">
       <AdminNavbar title="Settings & Shop Branding" badge="Brand Config" />
 
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">

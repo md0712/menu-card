@@ -330,7 +330,7 @@ export default function ManageTransactions() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-20">
+    <div className="min-h-screen bg-gray-50/50 pb-20 lg:pl-64">
       <AdminNavbar title="Financial Transactions" badge="Payment Ledger" />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
