@@ -8,11 +8,66 @@
   }
 }
 
-/* Custom scrollbar for horizontal categories */
+/* ============================================================== */
+/* Custom Sleek Modern Scrollbar                                  */
+/* ============================================================== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
+
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+/* Custom subtle scrollbar for sidebar & navigation menus */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
+
+/* Horizontal scrollbar hiding utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* ============================================================== */
+/* Dynamic Layout Transition for Collapsed Sidebar                */
+/* ============================================================== */
+@media (min-width: 1024px) {
+  .lg\:pl-64 {
+    transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  html.sidebar-collapsed .lg\:pl-64 {
+    padding-left: 5rem !important; /* 80px = w-20 */
+  }
 }
