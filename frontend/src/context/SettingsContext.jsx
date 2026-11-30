@@ -30,7 +30,16 @@ export const SettingsProvider = ({ children }) => {
   useEffect(() => {
     const brand = settings.shopName || settings.restaurantName || 'Gourmet Feast';
     document.title = `${brand} - Digital QR & WhatsApp Ordering`;
-  }, [settings.shopName, settings.restaurantName]);
+
+    const faviconLink = document.querySelector("link[rel*='icon']");
+    if (faviconLink) {
+      if (settings.logo && !/wowffle/i.test(settings.logo) && settings.logo !== '/the-wowffles-logo.jpg') {
+        faviconLink.href = settings.logo;
+      } else {
+        faviconLink.href = '/favicon.svg';
+      }
+    }
+  }, [settings.shopName, settings.restaurantName, settings.logo]);
 
   const refreshSettings = async () => {
     try {
