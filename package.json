@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Full-stack Digital Restaurant Menu with Table QR, WhatsApp Ordering & Admin CMS",
   "scripts": {
+    "build": "npm run build --prefix frontend",
     "start:frontend": "npm run dev --prefix frontend",
     "start:backend": "npm run dev --prefix backend",
     "build:frontend": "npm run build --prefix frontend"
