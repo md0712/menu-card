@@ -113,18 +113,6 @@ export default function Home() {
           {/* Ultra-sleek, compact, app-like mobile experience          */}
           {/* ======================================================== */}
           <div className="block lg:hidden space-y-3.5">
-            {/* Top Table / Smart Digital Menu Badge */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-amber-300 text-[11px] font-black shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span>Table #{tableNumber || '12'} Connected</span>
-              </div>
-              <div className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-300 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
-                <Sparkles className="w-3 h-3 text-amber-400" />
-                <span>Smart Digital Menu</span>
-              </div>
-            </div>
-
             {/* Heading & Subtitle */}
             <div className="space-y-1.5 text-left">
               <h1 className="text-2xl xs:text-3xl font-black tracking-tight leading-tight text-white">
