@@ -236,6 +236,24 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
       </aside>
 
       {/* ============================================================== */}
+      {/* DESKTOP TOP BAR (Sticky, Header Area inside lg:pl-64)          */}
+      {/* ============================================================== */}
+      <header className="hidden lg:block bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          
+          {/* Left Title & Status Badge */}
+          <div className="flex items-center gap-3">
+            <h2 className="text-base font-extrabold text-gray-900">{title}</h2>
+            {badge && (
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 text-brand-600 border border-brand-200/60">
+                {badge}
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ============================================================== */}
       {/* MOBILE TOP BAR (Visible only on < lg screens)                   */}
       {/* ============================================================== */}
       <header className="lg:hidden bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
