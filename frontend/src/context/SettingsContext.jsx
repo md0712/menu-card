@@ -17,13 +17,37 @@ export const SettingsProvider = ({ children }) => {
     tableCount: 20,
     address: '124 Park Avenue, Food Street, City Center',
     openingHours: '11:00 AM - 11:30 PM',
-    upiId: 'gourmetfeast@upi'
+    upiId: 'gourmetfeast@upi',
+    isTakingOrders: true,
+    enableTakeaway: true,
+    enableDineIn: true,
+    enableDelivery: true,
+    otpAuthEnabled: true,
+    requireLoginOnStart: true,
+    showCustomerName: true,
+    requireCustomerName: false,
+    requireCustomerPhone: true,
+    requireDeliveryAddress: true
   });
   const [loading, setLoading] = useState(true);
 
-  // Load settings on boot
+  // Load settings on boot and sync when window regains focus or localStorage updates
   useEffect(() => {
     refreshSettings();
+
+    const handleFocus = () => refreshSettings();
+    const handleStorage = (e) => {
+      if (e.key === 'digital_menu_settings') {
+        refreshSettings();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   // Sync document title and favicon/metadata whenever shopName changes

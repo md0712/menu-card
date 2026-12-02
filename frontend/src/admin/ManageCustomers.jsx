@@ -328,11 +328,11 @@ export default function ManageCustomers() {
                     <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                       <div className="flex items-center gap-3">
                         <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-amber-500 text-white flex items-center justify-center font-black text-sm shadow-sm">
-                          {(cust.name || 'C').charAt(0).toUpperCase()}
+                          {cust.name ? cust.name.charAt(0).toUpperCase() : <Phone className="w-4 h-4" />}
                         </div>
                         <div>
                           <h3 className="font-black text-gray-900 text-sm sm:text-base leading-tight">
-                            {cust.name}
+                            {cust.name || cust.phone || 'Mobile Customer'}
                           </h3>
                           <span className="text-[10px] text-gray-400 font-bold">
                             {cust.source || 'Customer'}
@@ -543,15 +543,15 @@ export default function ManageCustomers() {
             <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-amber-500 text-white flex items-center justify-center font-black text-base shadow-sm">
-                  {(selectedCustomer.name || 'C').charAt(0).toUpperCase()}
+                  {selectedCustomer.name ? selectedCustomer.name.charAt(0).toUpperCase() : <Phone className="w-5 h-5" />}
                 </div>
                 <div>
                   <h3 className="font-black text-lg text-gray-900 leading-tight">
-                    {selectedCustomer.name}
+                    {selectedCustomer.name || selectedCustomer.phone || 'Mobile Customer'}
                   </h3>
                   <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500 font-medium">
                     <span className="font-mono font-bold text-gray-800">
-                      📞 {selectedCustomer.phone || 'No phone'}
+                      {selectedCustomer.phone || 'No phone'}
                     </span>
                     <span>•</span>
                     <span className="text-brand-600 font-bold">
@@ -592,9 +592,18 @@ export default function ManageCustomers() {
                         <div className="flex items-center gap-2">
                           <span className="font-black text-sm text-gray-900">#{orderId}</span>
                           <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-gray-200 text-gray-800">
-                            {order.orderType === 'dine_in' ? `Table ${order.tableNumber}` : 'Takeaway'}
+                            {order.orderType === 'dine_in'
+                              ? `Table ${order.tableNumber}`
+                              : order.orderType === 'delivery'
+                              ? 'Delivery'
+                              : 'Takeaway'}
                           </span>
                         </div>
+                      {order.customerAddress && (
+                        <p className="text-[11px] text-gray-600 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200/70">
+                          <b>Address:</b> {order.customerAddress}
+                        </p>
+                      )}
 
                         <div className="flex items-center gap-2">
                           <span

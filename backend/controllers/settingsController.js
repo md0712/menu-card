@@ -15,6 +15,15 @@ let inMemorySettings = {
   openingHours: '11:00 AM - 11:30 PM',
   upiId: 'gourmetfeast@upi',
   isTakingOrders: true,
+  enableTakeaway: true,
+  enableDineIn: true,
+  enableDelivery: true,
+  otpAuthEnabled: true,
+  requireLoginOnStart: true,
+  showCustomerName: true,
+  requireCustomerName: false,
+  requireCustomerPhone: true,
+  requireDeliveryAddress: true,
 };
 
 export const getSettings = async (req, res) => {

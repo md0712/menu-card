@@ -9,6 +9,9 @@ export const whatsappService = {
     orderId,
     customerName,
     customerPhone,
+    customerAddress,
+    orderType,
+    tableNumber,
     orderDateTime,
     items,
     subTotal,
@@ -17,29 +20,39 @@ export const whatsappService = {
     currency = '₹'
   }) => {
     const line = '────────────────────────────';
-    let msg = `*🧾 INVOICE / OFFICIAL BILL*\n`;
+    let msg = `*INVOICE / OFFICIAL BILL*\n`;
     msg += `*${restaurantName}*\n`;
     msg += `${line}\n`;
-    msg += `*🔖 Order ID:* #${orderId}\n`;
-    msg += `*📅 Date & Time:* ${orderDateTime || new Date().toLocaleString('en-IN')}\n`;
-    msg += `*👤 Customer:* ${customerName || 'Valued Diner'}\n`;
-    msg += `*📱 Mobile / WhatsApp:* ${customerPhone}\n`;
+    msg += `*Order ID:* #${orderId}\n`;
+    msg += `*Date & Time:* ${orderDateTime || new Date().toLocaleString('en-IN')}\n`;
+    if (customerName) msg += `*Customer:* ${customerName}\n`;
+    msg += `*Mobile / WhatsApp:* ${customerPhone}\n`;
+    if (orderType) {
+      msg += `*Order Type:* ${
+        orderType === 'dine_in'
+          ? `Dine-In (Table #${tableNumber || '1'})`
+          : orderType === 'delivery'
+          ? 'Home / Office Delivery'
+          : 'Takeaway / Pickup'
+      }\n`;
+    }
+    if (customerAddress) msg += `*Address:* ${customerAddress}\n`;
     msg += `${line}\n`;
-    msg += `*📋 ORDER DETAILS:*\n`;
+    msg += `*ORDER DETAILS:*\n`;
 
     items.forEach((item, index) => {
       msg += `${index + 1}. *${item.name}* (${item.quantity} x ${currency}${item.price}) = *${currency}${item.price * item.quantity}*\n`;
       if (item.notes || item.specialInstructions) {
-        msg += `   ↳ _Note: ${item.notes || item.specialInstructions}_\n`;
+        msg += `   -> _Note: ${item.notes || item.specialInstructions}_\n`;
       }
     });
 
     msg += `${line}\n`;
     msg += `*Subtotal:* ${currency}${subTotal}\n`;
     if (taxAmount > 0) msg += `*GST (5%):* ${currency}${taxAmount}\n`;
-    msg += `*💰 GRAND TOTAL:* *${currency}${grandTotal}*\n`;
+    msg += `*GRAND TOTAL:* *${currency}${grandTotal}*\n`;
     msg += `${line}\n`;
-    msg += `✅ *Status:* Order Confirmed & Sent to Kitchen\n`;
+    msg += `*Status:* Order Confirmed & Sent to Kitchen\n`;
     msg += `Thank you for dining with *${restaurantName}*!\n`;
     return msg;
   },

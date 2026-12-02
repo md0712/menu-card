@@ -5,6 +5,7 @@ import FoodCard from '../components/FoodCard';
 import CategoryList from '../components/CategoryList';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { Link } from 'react-router-dom';
 
 export default function Menu() {
@@ -18,13 +19,14 @@ export default function Menu() {
 
   const { totalItemsCount, subTotal } = useCart();
   const { currentUser, loading: authLoading, openSignUpModal } = useAuth();
+  const { settings } = useSettings();
 
-  // Step 1: When arriving at Menu, automatically pop up Sign Up for guest customers
+  // Step 1: When arriving at Menu, automatically pop up Mobile Login if enabled in Customer Details Settings
   useEffect(() => {
-    if (!authLoading && !currentUser) {
+    if (!authLoading && !currentUser && settings?.requireLoginOnStart !== false) {
       openSignUpModal();
     }
-  }, [authLoading, currentUser]);
+  }, [authLoading, currentUser, settings?.requireLoginOnStart]);
 
   useEffect(() => {
     async function fetchMenu() {
@@ -44,6 +46,7 @@ export default function Menu() {
   const filteredItems = useMemo(() => {
     return menuItems
       .filter((item) => {
+        if (item.enabled === false) return false;
         if (activeCategory !== 'all' && item.category !== activeCategory) return false;
         if (dietFilter === 'veg' && !item.isVeg) return false;
         if (dietFilter === 'nonveg' && item.isVeg) return false;
@@ -64,7 +67,7 @@ export default function Menu() {
   }, [menuItems, activeCategory, dietFilter, searchQuery, sortBy]);
 
   return (
-    <div className="min-h-screen bg-gray-50/60 pb-28">
+    <div className="min-h-screen bg-gray-50/60 pb-28 overflow-x-clip">
       
       {/* Top Banner & Search Controls - Mobile Friendly */}
       <div className="bg-white border-b border-gray-100 shadow-xs sticky top-16 sm:top-20 z-40">
@@ -93,13 +96,13 @@ export default function Menu() {
             </div>
 
             {/* Diet Filter & Sort Controls Row */}
-            <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5">
-              <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {/* All */}
                 <button
                   type="button"
                   onClick={() => setDietFilter('all')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap min-h-[34px] sm:min-h-[36px] flex items-center gap-1 border ${
                     dietFilter === 'all'
                       ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
                       : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
@@ -112,13 +115,13 @@ export default function Menu() {
                 <button
                   type="button"
                   onClick={() => setDietFilter('veg')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap min-h-[34px] sm:min-h-[36px] flex items-center gap-1 border ${
                     dietFilter === 'veg'
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-500 ring-1 ring-emerald-500 shadow-xs'
                       : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40'
                   }`}
                 >
-                  <span className="w-3.5 h-3.5 rounded border border-emerald-600 flex items-center justify-center p-0.5 bg-white shrink-0">
+                  <span className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded border border-emerald-600 flex items-center justify-center p-0.5 bg-white shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
                   </span>
                   <span>Veg</span>
@@ -128,13 +131,13 @@ export default function Menu() {
                 <button
                   type="button"
                   onClick={() => setDietFilter('nonveg')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap min-h-[36px] flex items-center gap-1.5 border ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap min-h-[34px] sm:min-h-[36px] flex items-center gap-1 border ${
                     dietFilter === 'nonveg'
                       ? 'bg-rose-50 text-rose-800 border-rose-500 ring-1 ring-rose-500 shadow-xs'
                       : 'bg-white text-gray-700 border-gray-200 hover:border-rose-300 hover:bg-rose-50/40'
                   }`}
                 >
-                  <span className="w-3.5 h-3.5 rounded border border-rose-600 flex items-center justify-center p-0.5 bg-white shrink-0">
+                  <span className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded border border-rose-600 flex items-center justify-center p-0.5 bg-white shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
                   </span>
                   <span>Non-Veg</span>
@@ -146,14 +149,14 @@ export default function Menu() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="pl-3 pr-8 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:border-gray-300 focus:outline-none focus:border-brand-500 min-h-[36px] appearance-none cursor-pointer shadow-2xs"
+                  className="pl-2.5 pr-6 sm:pl-3 sm:pr-8 py-1.5 rounded-full border border-gray-200 bg-white text-[11px] sm:text-xs font-bold text-gray-700 hover:border-gray-300 focus:outline-none focus:border-brand-500 min-h-[34px] sm:min-h-[36px] appearance-none cursor-pointer shadow-2xs"
                 >
                   <option value="popular">Recommended</option>
                   <option value="rating">Top Rated (★)</option>
                   <option value="price_asc">Price: Low to High</option>
                   <option value="price_desc">Price: High to Low</option>
                 </select>
-                <ArrowUpDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ArrowUpDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400 absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
@@ -207,8 +210,8 @@ export default function Menu() {
           </div>
         ) : (
           <div className="bg-white rounded-3xl p-8 sm:p-12 text-center max-w-md mx-auto border border-gray-100 shadow-sm mt-6">
-            <div className="w-14 h-14 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3 text-2xl">
-              🔍
+            <div className="w-14 h-14 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3">
+              <Search className="w-6 h-6" />
             </div>
             <h3 className="font-bold text-base text-gray-900">No dishes found</h3>
             <p className="text-xs text-gray-500 mt-1 mb-4">

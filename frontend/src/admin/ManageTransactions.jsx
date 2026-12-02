@@ -488,11 +488,11 @@ export default function ManageTransactions() {
                 onChange={(e) => setDateFilter(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:border-brand-500 min-h-[42px]"
               >
-                <option value="all">📅 Date: All Time</option>
-                <option value="today">📅 Date: Today Only</option>
-                <option value="yesterday">📅 Date: Yesterday</option>
-                <option value="week">📅 Date: Last 7 Days</option>
-                <option value="month">📅 Date: This Month</option>
+                <option value="all">Date: All Time</option>
+                <option value="today">Date: Today Only</option>
+                <option value="yesterday">Date: Yesterday</option>
+                <option value="week">Date: Last 7 Days</option>
+                <option value="month">Date: This Month</option>
               </select>
             </div>
 
@@ -503,12 +503,12 @@ export default function ManageTransactions() {
                 onChange={(e) => setMethodFilter(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:border-brand-500 min-h-[42px]"
               >
-                <option value="all">💳 Mode: All Modes</option>
-                <option value="UPI">📱 UPI Payment</option>
-                <option value="Cash">💵 Cash Counter</option>
-                <option value="Card">💳 Card Swipe</option>
-                <option value="NetBanking">🏦 NetBanking</option>
-                <option value="Counter">🍽️ Counter Pay</option>
+                <option value="all">Mode: All Modes</option>
+                <option value="UPI">UPI Payment</option>
+                <option value="Cash">Cash Counter</option>
+                <option value="Card">Card Swipe</option>
+                <option value="NetBanking">NetBanking</option>
+                <option value="Counter">Counter Pay</option>
               </select>
             </div>
 
@@ -520,9 +520,9 @@ export default function ManageTransactions() {
                 className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:border-brand-500 min-h-[42px]"
               >
                 <option value="all">Status: All Statuses</option>
-                <option value="Completed">✓ Completed / Paid</option>
-                <option value="Pending">⏳ Pending</option>
-                <option value="Refunded">✕ Refunded</option>
+                <option value="Completed">Completed / Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Refunded">Refunded</option>
               </select>
             </div>
 
@@ -860,6 +860,12 @@ export default function ManageTransactions() {
                   <span className="text-gray-400 block text-[9px] uppercase font-bold">Customer</span>
                   <span className="font-bold text-gray-900">{selectedTxn.customerName || 'Guest Diner'}</span>
                 </div>
+                {selectedTxn.customerAddress && (
+                  <div className="col-span-2 pt-1">
+                    <span className="text-gray-400 block text-[9px] uppercase font-bold">Delivery / Order Address</span>
+                    <span className="font-semibold text-gray-800">{selectedTxn.customerAddress}</span>
+                  </div>
+                )}
               </div>
 
               {/* Itemized Table */}
@@ -1019,6 +1025,7 @@ export default function ManageTransactions() {
                   >
                     <option value="dine_in">Dine-In</option>
                     <option value="takeaway">Takeaway</option>
+                    <option value="delivery">Delivery</option>
                   </select>
                 </div>
 
@@ -1043,11 +1050,11 @@ export default function ManageTransactions() {
                     onChange={(e) => setManualForm({ ...manualForm, paymentMethod: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-brand-500 min-h-[40px]"
                   >
-                    <option value="UPI">📱 UPI Payment</option>
-                    <option value="Cash">💵 Cash at Counter</option>
-                    <option value="Card">💳 Credit/Debit Card</option>
-                    <option value="NetBanking">🏦 NetBanking</option>
-                    <option value="WhatsApp Pay">💬 WhatsApp Pay</option>
+                    <option value="UPI">UPI Payment</option>
+                    <option value="Cash">Cash at Counter</option>
+                    <option value="Card">Credit/Debit Card</option>
+                    <option value="NetBanking">NetBanking</option>
+                    <option value="WhatsApp Pay">WhatsApp Pay</option>
                   </select>
                 </div>
 

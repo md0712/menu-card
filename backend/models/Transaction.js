@@ -32,6 +32,11 @@ const transactionSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    customerAddress: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     tableNumber: {
       type: String,
       default: '1',

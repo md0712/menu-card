@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, RefreshCw, Utensils, Receipt } from 'lucide-react';
+import { Printer, RefreshCw, Utensils, Receipt, MapPin } from 'lucide-react';
 import { api } from '../services/api';
 import AdminNavbar from './AdminNavbar';
 import { printCustomerBill } from '../utils/billPrinter';
@@ -43,7 +43,7 @@ export default function ManageOrders() {
           <div class="header">
             <h3>KITCHEN ORDER TICKET (KOT)</h3>
             <p>Order #${order.orderId || order.id}</p>
-            <p>Table: <b>${order.tableNumber || 'Takeaway'}</b></p>
+            <p>${order.orderType === 'dine_in' ? `Table: <b>${order.tableNumber || '1'}</b>` : order.orderType === 'delivery' ? '<b>HOME DELIVERY</b>' : '<b>TAKEAWAY</b>'}</p>
             <p>Time: ${new Date(order.createdAt).toLocaleTimeString()}</p>
           </div>
           <div>
@@ -52,6 +52,8 @@ export default function ManageOrders() {
           ${order.specialInstructions ? `<div style="margin-top:10px;font-weight:bold;">Notes: ${order.specialInstructions}</div>` : ''}
           <div class="footer">
             <p>Guest: ${order.customerName || 'Diner'}</p>
+            ${order.customerPhone ? `<p>Phone: ${order.customerPhone}</p>` : ''}
+            ${order.customerAddress ? `<p>Address: <b>${order.customerAddress}</b></p>` : ''}
           </div>
         </body>
       </html>
@@ -137,7 +139,11 @@ export default function ManageOrders() {
                     <div className="flex items-center gap-1.5">
                       <span className="font-black text-sm text-gray-900">#{orderId}</span>
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-gray-100 text-gray-800">
-                        {order.orderType === 'dine_in' ? `Table ${order.tableNumber}` : 'Takeaway'}
+                        {order.orderType === 'dine_in'
+                          ? `Table ${order.tableNumber}`
+                          : order.orderType === 'delivery'
+                          ? 'Delivery'
+                          : 'Takeaway'}
                       </span>
                     </div>
 
@@ -157,9 +163,19 @@ export default function ManageOrders() {
                   </div>
 
                   <div className="py-2 text-[11px] text-gray-500 flex justify-between">
-                    <span>Guest: <b>{order.customerName || 'Diner'}</b></span>
+                    <span>
+                      Customer: <b>{order.customerName || order.customerPhone || 'Mobile Customer'}</b>
+                      {order.customerName && order.customerPhone ? ` (${order.customerPhone})` : ''}
+                    </span>
                     <span>{new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
+
+                  {order.customerAddress && (
+                    <div className="mb-2 px-2.5 py-2 rounded-xl bg-brand-50/70 border border-brand-100 text-[11px] text-gray-700 flex items-start gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" />
+                      <span className="font-medium leading-snug">{order.customerAddress}</span>
+                    </div>
+                  )}
 
                   {/* Items list */}
                   <div className="bg-gray-50 rounded-xl p-3 my-1.5 space-y-1 text-xs">
@@ -216,7 +232,7 @@ export default function ManageOrders() {
                           : 'border-gray-200 text-gray-700'
                       }`}
                     >
-                      Served
+                      Completed
                     </button>
                   </div>
 

@@ -1,5 +1,22 @@
-import React, { useState } from 'react';
-import { X, Heart, Star, Flame, Plus, Minus, ShoppingBag, Utensils, Sparkles, Check, Play, Pause, Video, Image as ImageIcon, Volume2, VolumeX } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Heart,
+  Star,
+  Flame,
+  Plus,
+  Minus,
+  ShoppingBag,
+  Utensils,
+  Sparkles,
+  Check,
+  Play,
+  Image as ImageIcon,
+  Volume2,
+  VolumeX,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 
@@ -14,6 +31,19 @@ export default function FoodDetailModal({ item, isOpen, onClose }) {
   const [addedAnimation, setAddedAnimation] = useState(false);
   const [mediaMode, setMediaMode] = useState('photo'); // 'photo' | 'video'
   const [isMuted, setIsMuted] = useState(true);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+
+  const images =
+    Array.isArray(item.images) && item.images.length > 0
+      ? item.images
+      : item.image
+      ? [item.image]
+      : [];
+
+  useEffect(() => {
+    setActiveImgIdx(0);
+    setMediaMode('photo');
+  }, [item?.id, isOpen]);
 
   const videoSource = item.video || item.videoUrl;
   const wishlisted = isWishlisted(item.id || item._id);
@@ -52,7 +82,7 @@ export default function FoodDetailModal({ item, isOpen, onClose }) {
           {mediaMode === 'video' && videoSource ? (
             <video
               src={videoSource}
-              poster={item.image}
+              poster={images[0] || item.image}
               autoPlay
               loop
               muted={isMuted}
@@ -60,11 +90,33 @@ export default function FoodDetailModal({ item, isOpen, onClose }) {
               className="w-full h-full object-cover"
             />
           ) : (
-            <img
-              src={item.image}
-              alt={item.name}
-              className="w-full h-full object-cover"
-            />
+            <>
+              <img
+                src={images[activeImgIdx] || images[0] || item.image}
+                alt={item.name}
+                className="w-full h-full object-cover transition-all duration-300"
+              />
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImgIdx((prev) => (prev - 1 + images.length) % images.length)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center z-10"
+                    aria-label="Previous photo"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImgIdx((prev) => (prev + 1) % images.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center z-10"
+                    aria-label="Next photo"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </>
           )}
 
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />
@@ -202,6 +254,25 @@ export default function FoodDetailModal({ item, isOpen, onClose }) {
 
         {/* Scrollable Content Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+          {/* Thumbnail Gallery Strip when multiple images exist */}
+          {mediaMode === 'photo' && images.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {images.map((imgSrc, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImgIdx(idx)}
+                  className={`w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
+                    activeImgIdx === idx
+                      ? 'border-brand-500 scale-105 shadow-sm'
+                      : 'border-gray-200 opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgSrc} alt={`${item.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           {/* Title & Price */}
           <div className="flex items-start justify-between gap-3">
             <div>

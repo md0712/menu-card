@@ -12,6 +12,7 @@ export const createOrder = async (req, res) => {
     const {
       customerName,
       customerPhone,
+      customerAddress,
       tableNumber,
       orderType,
       items,
@@ -28,13 +29,15 @@ export const createOrder = async (req, res) => {
     }
 
     const uniqueId = generateOrderId();
+    const resolvedType = orderType || 'dine_in';
 
     const orderData = {
       orderId: uniqueId,
-      customerName: customerName || 'Guest Diner',
+      customerName: customerName ? String(customerName).trim() : '',
       customerPhone: customerPhone || '',
-      tableNumber: tableNumber || '1',
-      orderType: orderType || 'dine_in',
+      customerAddress: customerAddress ? String(customerAddress).trim() : '',
+      tableNumber: resolvedType === 'dine_in' ? (tableNumber || '1') : resolvedType === 'delivery' ? 'Delivery' : 'Takeaway',
+      orderType: resolvedType,
       items,
       specialInstructions: specialInstructions || '',
       subTotal: Number(subTotal),
@@ -67,6 +70,7 @@ export const createOrder = async (req, res) => {
         orderId: uniqueId,
         customerName: orderData.customerName,
         customerPhone: orderData.customerPhone,
+        customerAddress: orderData.customerAddress,
         tableNumber: orderData.tableNumber,
         orderType: orderData.orderType,
         items: orderData.items,
@@ -79,7 +83,9 @@ export const createOrder = async (req, res) => {
         paymentStatus: orderData.paymentStatus === 'paid' ? 'Completed' : 'Pending',
         referenceId: `REF-${Math.floor(100000 + Math.random() * 900000)}`,
         settledBy: 'System Auto',
-        notes: `Order placed for Table #${orderData.tableNumber}`,
+        notes: orderData.customerAddress
+          ? `${orderData.orderType === 'delivery' ? 'Delivery' : 'Order'} Address: ${orderData.customerAddress}`
+          : `Order placed for Table #${orderData.tableNumber}`,
       };
 
       if (isConnectedToMongo) {

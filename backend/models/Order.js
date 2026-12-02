@@ -19,10 +19,15 @@ const orderSchema = new mongoose.Schema(
     },
     customerName: {
       type: String,
-      default: 'Guest Diner',
+      default: '',
       trim: true,
     },
     customerPhone: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    customerAddress: {
       type: String,
       default: '',
       trim: true,
@@ -33,7 +38,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderType: {
       type: String,
-      enum: ['dine_in', 'takeaway'],
+      enum: ['dine_in', 'takeaway', 'delivery'],
       default: 'dine_in',
     },
     items: [orderItemSchema],

@@ -2,13 +2,13 @@ import { CategoryModel } from '../models/Category.js';
 import { isConnectedToMongo } from '../config/database.js';
 
 let inMemoryCategories = [
-  { id: 'all', name: 'All Dishes', icon: '🍽️', sortOrder: 0 },
-  { id: 'starters', name: 'Starters & Bites', icon: '🥟', sortOrder: 1 },
-  { id: 'pizzas', name: 'Artisan Pizzas', icon: '🍕', sortOrder: 2 },
-  { id: 'burgers', name: 'Gourmet Burgers', icon: '🍔', sortOrder: 3 },
-  { id: 'mains', name: 'Main Course', icon: '🍲', sortOrder: 4 },
-  { id: 'beverages', name: 'Beverages & Mocktails', icon: '🍹', sortOrder: 5 },
-  { id: 'desserts', name: 'Desserts & Bakes', icon: '🍰', sortOrder: 6 },
+  { id: 'all', name: 'All Dishes', sortOrder: 0 },
+  { id: 'starters', name: 'Starters & Bites', sortOrder: 1 },
+  { id: 'pizzas', name: 'Artisan Pizzas', sortOrder: 2 },
+  { id: 'burgers', name: 'Gourmet Burgers', sortOrder: 3 },
+  { id: 'mains', name: 'Main Course', sortOrder: 4 },
+  { id: 'beverages', name: 'Beverages & Mocktails', sortOrder: 5 },
+  { id: 'desserts', name: 'Desserts & Bakes', sortOrder: 6 },
 ];
 
 export const getCategories = async (req, res) => {

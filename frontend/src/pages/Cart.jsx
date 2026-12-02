@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ArrowRight, Trash2, UtensilsCrossed, Table, FileText } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Trash2, UtensilsCrossed, Table, FileText, MapPin } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 import CartItem from '../components/CartItem';
 
 export default function Cart() {
@@ -14,14 +15,35 @@ export default function Cart() {
     setTableNumber,
     orderType,
     setOrderType,
+    customerAddress,
+    setCustomerAddress,
     specialInstructions,
     setSpecialInstructions
   } = useCart();
+  const { settings } = useSettings();
 
   const navigate = useNavigate();
 
+  const enabledModes = [
+    settings?.enableTakeaway !== false && {
+      id: 'takeaway',
+      title: 'Takeaway',
+      subtitle: 'Pack for Pickup'
+    },
+    settings?.enableDineIn !== false && {
+      id: 'dine_in',
+      title: 'Dine In',
+      subtitle: 'Serve at Table'
+    },
+    settings?.enableDelivery !== false && {
+      id: 'delivery',
+      title: 'Delivery',
+      subtitle: 'Home / Office'
+    }
+  ].filter(Boolean);
+
   const taxAmount = (subTotal * 5) / 100;
-  const serviceCharge = orderType === 'takeaway' ? 25 : 0;
+  const serviceCharge = orderType === 'takeaway' || orderType === 'delivery' ? 25 : 0;
   const grandTotal = subTotal + taxAmount + serviceCharge;
 
   if (cart.length === 0) {
@@ -72,42 +94,46 @@ export default function Cart() {
           {/* Left: Cart Items & Cooking Instructions */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6">
             
-            {/* Dining Options Card */}
+            {/* Dining Options Card - Only Enabled Order Types */}
             <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs space-y-3">
               <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 flex items-center gap-2">
                 <Table className="w-4 h-4 text-brand-600" />
-                Dining Preference & Location
+                Order Type & Location
               </h3>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setOrderType('dine_in')}
-                  className={`p-3 rounded-xl border text-center transition-all min-h-[50px] ${
-                    orderType === 'dine_in'
-                      ? 'border-brand-500 bg-brand-50 text-brand-900 font-bold shadow-xs'
-                      : 'border-gray-200 text-gray-600'
+              {enabledModes.length === 0 ? (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-800">
+                  All order modes are currently disabled by the restaurant admin.
+                </div>
+              ) : (
+                <div
+                  className={`grid gap-2 ${
+                    enabledModes.length === 1
+                      ? 'grid-cols-1'
+                      : enabledModes.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-1 xs:grid-cols-3'
                   }`}
                 >
-                  <p className="text-xs sm:text-sm">🍽️ Dine In</p>
-                  <p className="text-[10px] text-gray-500">Serve at Table</p>
-                </button>
+                  {enabledModes.map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setOrderType(mode.id)}
+                      className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all min-h-[50px] ${
+                        orderType === mode.id
+                          ? 'border-brand-500 bg-brand-50 text-brand-900 font-bold shadow-xs'
+                          : 'border-gray-200 text-gray-600'
+                      }`}
+                    >
+                      <p className="text-xs sm:text-sm">{mode.title}</p>
+                      <p className="text-[10px] text-gray-500">{mode.subtitle}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
 
-                <button
-                  type="button"
-                  onClick={() => setOrderType('takeaway')}
-                  className={`p-3 rounded-xl border text-center transition-all min-h-[50px] ${
-                    orderType === 'takeaway'
-                      ? 'border-brand-500 bg-brand-50 text-brand-900 font-bold shadow-xs'
-                      : 'border-gray-200 text-gray-600'
-                  }`}
-                >
-                  <p className="text-xs sm:text-sm">🥡 Takeaway</p>
-                  <p className="text-[10px] text-gray-500">Pack for Pickup</p>
-                </button>
-              </div>
-
-              {orderType === 'dine_in' && (
+              {orderType === 'dine_in' && settings?.enableDineIn !== false && (
                 <div className="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
                   <span className="font-semibold text-gray-700">Assigned Table Number:</span>
                   <div className="flex items-center gap-1">
@@ -119,6 +145,22 @@ export default function Cart() {
                       className="w-14 px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-center font-black text-brand-600 text-base focus:outline-none min-h-[38px]"
                     />
                   </div>
+                </div>
+              )}
+
+              {orderType === 'delivery' && settings?.enableDelivery !== false && (
+                <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1.5 text-xs">
+                  <label className="flex items-center gap-1.5 font-bold text-gray-700">
+                    <MapPin className="w-3.5 h-3.5 text-brand-600" />
+                    <span>Delivery Address</span>
+                  </label>
+                  <textarea
+                    rows="2"
+                    placeholder="House/Flat No., Building, Street, Landmark..."
+                    value={customerAddress}
+                    onChange={(e) => setCustomerAddress(e.target.value)}
+                    className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-base sm:text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  />
                 </div>
               )}
             </div>
@@ -166,9 +208,9 @@ export default function Cart() {
                   <span className="font-semibold text-gray-800">₹{taxAmount.toFixed(2)}</span>
                 </div>
 
-                {orderType === 'takeaway' && (
+                {(orderType === 'takeaway' || orderType === 'delivery') && (
                   <div className="flex justify-between text-gray-600">
-                    <span>Packaging Charge</span>
+                    <span>{orderType === 'delivery' ? 'Packaging & Delivery Charge' : 'Packaging Charge'}</span>
                     <span className="font-semibold text-gray-800">₹{serviceCharge.toFixed(2)}</span>
                   </div>
                 )}

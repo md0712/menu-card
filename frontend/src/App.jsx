@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 
@@ -24,16 +24,29 @@ import Settings from './admin/Settings';
 // Context Providers
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
-import { AuthProvider } from './context/AuthContext';
-import { SettingsProvider } from './context/SettingsContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { SettingsProvider, useSettings } from './context/SettingsContext';
 import AuthModal from './components/AuthModal';
 import CustomerProtectedRoute from './components/CustomerProtectedRoute';
 function AppContent() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const { currentUser, loading: authLoading, setAuthModalOpen } = useAuth();
+  const { settings } = useSettings();
+
+  // First-time customer prompt: ask for mobile number on initial visit when enabled
+  useEffect(() => {
+    if (!isAdminRoute && !authLoading && !currentUser && settings?.requireLoginOnStart !== false) {
+      const prompted = sessionStorage.getItem('first_time_mobile_prompted');
+      if (!prompted) {
+        sessionStorage.setItem('first_time_mobile_prompted', '1');
+        setAuthModalOpen(true);
+      }
+    }
+  }, [isAdminRoute, authLoading, currentUser, settings?.requireLoginOnStart, setAuthModalOpen]);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen overflow-x-clip">
       {!isAdminRoute && <Navbar />}
       {!isAdminRoute && <AuthModal />}
       <main className="flex-1">
@@ -128,7 +141,12 @@ export default function App() {
       <AuthProvider>
         <CartProvider>
           <WishlistProvider>
-            <Router>
+            <Router
+              future={{
+                v7_startTransition: true,
+                v7_relativeSplatPath: true
+              }}
+            >
               <AppContent />
             </Router>
           </WishlistProvider>

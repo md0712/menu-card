@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart, Plus, Minus, Star, Flame, Eye, Play } from 'lucide-react';
+import { Heart, Plus, Minus, Star, Flame, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import FoodDetailModal from './FoodDetailModal';
@@ -8,6 +8,15 @@ export default function FoodCard({ item }) {
   const { cart, addToCart, updateQuantity } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+
+  const images =
+    Array.isArray(item.images) && item.images.length > 0
+      ? item.images
+      : item.image
+      ? [item.image]
+      : [];
+  const currentImg = images[activeImgIdx] || images[0] || '';
 
   const cartItem = cart.find((i) => i.id === item.id || i.id === item._id);
   const quantityInCart = cartItem ? cartItem.quantity : 0;
@@ -23,11 +32,42 @@ export default function FoodCard({ item }) {
         {/* Food Image Container */}
         <div className="relative h-44 sm:h-48 md:h-52 w-full overflow-hidden bg-gray-100">
         <img
-          src={item.image}
+          src={currentImg}
           alt={item.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           loading="lazy"
         />
+
+        {/* Multi-image navigation controls */}
+        {images.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveImgIdx((prev) => (prev - 1 + images.length) % images.length);
+              }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-black/80 active:scale-90"
+              aria-label="Previous product photo"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveImgIdx((prev) => (prev + 1) % images.length);
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-black/80 active:scale-90"
+              aria-label="Next product photo"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <span className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
+              {activeImgIdx + 1}/{images.length}
+            </span>
+          </>
+        )}
 
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></div>

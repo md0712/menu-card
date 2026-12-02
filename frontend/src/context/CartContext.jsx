@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useSettings } from './SettingsContext';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
+  const { settings } = useSettings();
   const [cart, setCart] = useState(() => {
     const saved = localStorage.getItem('digital_menu_cart');
     return saved ? JSON.parse(saved) : [];
@@ -18,8 +20,30 @@ export const CartProvider = ({ children }) => {
     return saved || '1';
   });
 
-  const [orderType, setOrderType] = useState('dine_in'); // dine_in or takeaway
+  // Takeaway must be selected as the default order type
+  const [orderType, setOrderType] = useState('takeaway');
+  const [customerAddress, setCustomerAddress] = useState(() => {
+    return localStorage.getItem('digital_menu_address') || '';
+  });
   const [specialInstructions, setSpecialInstructions] = useState('');
+
+  const enableTakeaway = settings?.enableTakeaway !== false;
+  const enableDineIn = settings?.enableDineIn !== false;
+  const enableDelivery = settings?.enableDelivery !== false;
+
+  // Keep active orderType synchronized with admin-enabled order types
+  useEffect(() => {
+    const isCurrentValid =
+      (orderType === 'takeaway' && enableTakeaway) ||
+      (orderType === 'dine_in' && enableDineIn) ||
+      (orderType === 'delivery' && enableDelivery);
+
+    if (!isCurrentValid) {
+      if (enableTakeaway) setOrderType('takeaway');
+      else if (enableDineIn) setOrderType('dine_in');
+      else if (enableDelivery) setOrderType('delivery');
+    }
+  }, [orderType, enableTakeaway, enableDineIn, enableDelivery]);
 
   useEffect(() => {
     localStorage.setItem('digital_menu_cart', JSON.stringify(cart));
@@ -30,6 +54,10 @@ export const CartProvider = ({ children }) => {
       localStorage.setItem('digital_menu_table', tableNumber);
     }
   }, [tableNumber]);
+
+  useEffect(() => {
+    localStorage.setItem('digital_menu_address', customerAddress);
+  }, [customerAddress]);
 
   const addToCart = (item, quantity = 1, specialNotes = '') => {
     setCart((prev) => {
@@ -83,6 +111,8 @@ export const CartProvider = ({ children }) => {
         setTableNumber,
         orderType,
         setOrderType,
+        customerAddress,
+        setCustomerAddress,
         specialInstructions,
         setSpecialInstructions,
       }}

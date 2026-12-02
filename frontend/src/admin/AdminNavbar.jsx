@@ -407,22 +407,25 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
                   <UtensilsCrossed className="w-4 h-4" />
                 </div>
               )}
-              <span className="font-black text-sm text-gray-900 truncate">{shopName}</span>
+              <div className="min-w-0">
+                <span className="font-black text-sm text-gray-900 truncate block leading-tight">{shopName}</span>
+                <span className="text-[10px] text-gray-400 font-semibold truncate block">{title}</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Link
               to="/"
               target="_blank"
-              className="px-2.5 py-1.5 rounded-lg bg-orange-50 text-[#ea580c] text-xs font-bold flex items-center gap-1"
+              className="px-3 py-2 rounded-xl bg-orange-50 text-[#ea580c] text-xs font-bold flex items-center gap-1 min-h-[40px]"
             >
               <span>Menu</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
             <button
               onClick={handleLogout}
-              className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+              className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
@@ -465,7 +468,7 @@ export default function AdminNavbar({ title = 'Admin Console', badge = 'Live Kit
               <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-100 flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-orange-100 text-brand-600 flex items-center justify-center font-bold shrink-0 text-xs">
-                    🏪
+                    <Store className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">Store</p>

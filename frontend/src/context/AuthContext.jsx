@@ -17,6 +17,34 @@ import { auth, db } from '../services/firebase';
 const AuthContext = createContext();
 
 const CUSTOMER_SESSION_KEY = 'digital_menu_customer_session';
+const PHONE_NAMES_KEY = 'digital_menu_phone_names';
+
+const normalizePhoneKey = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
+const getSavedNameForPhone = (phone) => {
+  try {
+    const key = normalizePhoneKey(phone);
+    if (!key) return '';
+    const map = JSON.parse(localStorage.getItem(PHONE_NAMES_KEY) || '{}');
+    return map[key] || '';
+  } catch (_) {
+    return '';
+  }
+};
+
+const saveNameForPhone = (phone, name) => {
+  try {
+    const key = normalizePhoneKey(phone);
+    const trimmed = String(name || '').trim();
+    if (!key || !trimmed) return;
+    const map = JSON.parse(localStorage.getItem(PHONE_NAMES_KEY) || '{}');
+    map[key] = trimmed;
+    localStorage.setItem(PHONE_NAMES_KEY, JSON.stringify(map));
+  } catch (_) {}
+};
 
 export const AuthProvider = ({ children }) => {
   // Synchronously restore session from persistent storage on the very first render
@@ -62,9 +90,7 @@ export const AuthProvider = ({ children }) => {
 
     const cleanUser = {
       uid: user.uid,
-      displayName:
-        user.displayName ||
-        (user.phoneNumber ? `Diner (${user.phoneNumber.slice(-4)})` : user.email ? user.email.split('@')[0] : 'Valued Diner'),
+      displayName: user.displayName || getSavedNameForPhone(user.phoneNumber) || '',
       email: user.email || '',
       phoneNumber: user.phoneNumber || '',
       photoURL: user.photoURL || '',
@@ -119,7 +145,7 @@ export const AuthProvider = ({ children }) => {
       const profileData = {
         uid: user.uid,
         phoneNumber: user.phoneNumber || '',
-        displayName: user.displayName || (user.phoneNumber ? `Diner (${user.phoneNumber.slice(-4)})` : 'Guest Diner'),
+        displayName: user.displayName || '',
         email: user.email || '',
         photoURL: user.photoURL || '',
         lastLoginAt: new Date().toISOString(),
@@ -206,19 +232,97 @@ export const AuthProvider = ({ children }) => {
     if (!confirmationResult) throw new Error('No active verification session found. Please request a new OTP.');
     const result = await confirmationResult.confirm(verificationCode);
     if (result && result.user) {
-      saveUserSession(result.user);
-      await syncUserProfile(result.user, { authProvider: 'phone' });
+      let existingName = result.user.displayName || getSavedNameForPhone(result.user.phoneNumber) || '';
+      if (!existingName && db && result.user.uid) {
+        try {
+          const snap = await getDoc(doc(db, 'users', result.user.uid));
+          if (snap.exists() && snap.data()?.displayName) {
+            existingName = snap.data().displayName;
+            saveNameForPhone(result.user.phoneNumber, existingName);
+          }
+        } catch (_) {}
+      }
+      const hydratedUser = {
+        ...result.user,
+        uid: result.user.uid,
+        phoneNumber: result.user.phoneNumber || '',
+        email: result.user.email || '',
+        photoURL: result.user.photoURL || '',
+        displayName: existingName
+      };
+      saveUserSession(hydratedUser);
+      await syncUserProfile(hydratedUser, { authProvider: 'phone' });
     }
     return result;
   };
 
-  // 5. Demo / Mock Login Fallback (For instant testing when Firebase Auth methods are unconfigured)
-  const loginAsDemoUser = (name = 'Rahul Sharma', email = 'rahul.demo@gourmetfeast.com', phone = '+919498501925') => {
+  // 5. Direct Mobile Login (when OTP verification is disabled or fallback verified)
+  const loginWithMobileNumber = async (phoneNumber) => {
+    const cleanDigits = String(phoneNumber || '').replace(/\D/g, '');
+    const formattedPhone = String(phoneNumber || '').startsWith('+')
+      ? String(phoneNumber).trim()
+      : `+${cleanDigits}`;
+    const uid = 'phone_' + cleanDigits;
+
+    let savedName = getSavedNameForPhone(formattedPhone) || '';
+    if (!savedName && db) {
+      try {
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (snap.exists() && snap.data()?.displayName) {
+          savedName = snap.data().displayName;
+          saveNameForPhone(formattedPhone, savedName);
+        }
+      } catch (_) {}
+    }
+
+    const mobileUser = {
+      uid,
+      displayName: savedName,
+      email: '',
+      phoneNumber: formattedPhone,
+      photoURL: ''
+    };
+    saveUserSession(mobileUser);
+    await syncUserProfile(mobileUser, { authProvider: 'phone' });
+    return mobileUser;
+  };
+
+  // Update logged-in customer profile (e.g., when they enter their name during checkout)
+  const updateCustomerProfile = async ({ displayName, phoneNumber } = {}) => {
+    const trimmedName = String(displayName || '').trim();
+    const targetPhone = phoneNumber || currentUser?.phoneNumber || '';
+    if (trimmedName && targetPhone) {
+      saveNameForPhone(targetPhone, trimmedName);
+    }
+
+    if (!currentUser) return null;
+
+    const updatedUser = {
+      ...currentUser,
+      displayName: trimmedName || currentUser.displayName || '',
+      phoneNumber: targetPhone || currentUser.phoneNumber || ''
+    };
+
+    saveUserSession(updatedUser);
+
+    if (auth?.currentUser && trimmedName) {
+      try {
+        await updateProfile(auth.currentUser, { displayName: trimmedName });
+      } catch (_) {}
+    }
+
+    await syncUserProfile(updatedUser);
+    return updatedUser;
+  };
+
+  // Demo Login Fallback
+  const loginAsDemoUser = (name = '', email = '', phone = '') => {
+    const cleanDigits = String(phone || '').replace(/\D/g, '');
     const demoUser = {
-      uid: 'diner_' + (name ? name.toLowerCase().replace(/\s+/g, '_') : 'guest') + '_' + Date.now().toString(36),
-      displayName: name,
-      email: email,
-      phoneNumber: phone,
+      uid: 'diner_' + (cleanDigits || Date.now().toString(36)),
+      displayName: name || '',
+      email: email || '',
+      phoneNumber: phone || '',
       photoURL: ''
     };
     saveUserSession(demoUser);
@@ -252,6 +356,8 @@ export const AuthProvider = ({ children }) => {
         initRecaptchaVerifier,
         sendPhoneOtp,
         confirmPhoneOtp,
+        loginWithMobileNumber,
+        updateCustomerProfile,
         loginAsDemoUser,
         sendUserEmailVerification,
         logout

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   X,
   Mail,
@@ -15,6 +16,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 
 export default function AuthModal() {
   const {
@@ -27,11 +29,17 @@ export default function AuthModal() {
     initRecaptchaVerifier,
     sendPhoneOtp,
     confirmPhoneOtp,
+    loginWithMobileNumber,
     loginAsDemoUser
   } = useAuth();
+  const { settings } = useSettings();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Mode: 'phone' or 'email'
-  const [authMode, setAuthMode] = useState('email'); // Toggleable
+  const isOtpEnabled = settings?.otpAuthEnabled !== false;
+
+  // Mode: 'phone' (default mobile-first login) or 'email'
+  const [authMode, setAuthMode] = useState('phone');
   const [isRegister, setIsRegister] = useState(false); // Default to Sign In
 
   // Email & Password state
@@ -156,6 +164,22 @@ export default function AuthModal() {
     const fullPhoneNumber = getFullPhoneNumber();
     setLoading(true);
 
+    // If OTP authentication is disabled in Admin Settings, confirm mobile number directly
+    if (!isOtpEnabled) {
+      try {
+        await loginWithMobileNumber(fullPhoneNumber);
+        handleClose();
+        if (location.pathname === '/') {
+          navigate('/menu');
+        }
+      } catch (err) {
+        setError(formatAuthError(err));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
       const verifier = initRecaptchaVerifier('recaptcha-verifier-container');
       const confirmation = await sendPhoneOtp(fullPhoneNumber, verifier);
@@ -168,16 +192,23 @@ export default function AuthModal() {
         if (otpRefs[0]?.current) otpRefs[0].current.focus();
       }, 100);
     } catch (err) {
-      if (err.message && err.message.includes('auth/operation-not-allowed')) {
+      // Fallback OTP verification when Firebase Phone Auth is unconfigured on domain/local
+      if (
+        err.message &&
+        (err.message.includes('auth/operation-not-allowed') ||
+          err.message.includes('auth/captcha-check-failed') ||
+          err.message.includes('auth/invalid-app-credential') ||
+          err.message.includes('not initialized'))
+      ) {
         setOtpSent(true);
         setCountdown(30);
         setCanResend(false);
-        setInfoMsg(`✓ Test session ready for ${fullPhoneNumber} (Code: 123456)`);
+        setInfoMsg(`✓ Verification code ready for ${fullPhoneNumber} (Demo OTP: 123456)`);
         setConfirmationResult({
           confirm: async (code) => {
             if (code === '123456' || code.length === 6) {
-              loginAsDemoUser(`Diner (${fullPhoneNumber.slice(-4)})`, `${cleanNumber}@phone.diner`);
-              return { user: { uid: 'phone_' + cleanNumber, phoneNumber: fullPhoneNumber } };
+              await loginWithMobileNumber(fullPhoneNumber);
+              return { user: { uid: 'phone_' + cleanNumber, phoneNumber: fullPhoneNumber, displayName: '' } };
             }
             throw new Error('auth/invalid-verification-code');
           }
@@ -273,6 +304,9 @@ export default function AuthModal() {
       }
       await confirmPhoneOtp(confirmationResult, code);
       handleClose();
+      if (location.pathname === '/') {
+        navigate('/menu');
+      }
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -362,7 +396,7 @@ export default function AuthModal() {
             {authMode === 'phone'
               ? otpSent
                 ? 'Verify Mobile OTP'
-                : 'Mobile OTP Sign In'
+                : 'Enter Mobile Number'
               : isRegister
               ? 'Create an Account'
               : 'Sign In'}
@@ -371,7 +405,9 @@ export default function AuthModal() {
             {authMode === 'phone'
               ? otpSent
                 ? `Enter 6-digit code sent to ${countryCode} ${rawPhone}`
-                : 'Sign in with your mobile number'
+                : isOtpEnabled
+                ? 'Enter your mobile number to verify & view the menu'
+                : 'Enter your mobile number to enter the menu'
               : isRegister
               ? 'Sign in to access your saved dishes & orders'
               : 'Sign in to access your account & orders'}
@@ -555,16 +591,15 @@ export default function AuthModal() {
                   </label>
                   <div className="flex rounded-xl border border-gray-200 overflow-hidden focus-within:ring-1 focus-within:ring-brand-500 bg-white min-h-[38px]">
                     <div className="flex items-center gap-1 px-2.5 bg-gray-50 border-r border-gray-200 text-xs font-black text-gray-700 select-none">
-                      <span>🇮🇳</span>
                       <select
                         value={countryCode}
                         onChange={(e) => setCountryCode(e.target.value)}
                         className="bg-transparent font-bold text-xs focus:outline-none cursor-pointer"
                       >
-                        <option value="+91">+91</option>
-                        <option value="+1">+1</option>
-                        <option value="+44">+44</option>
-                        <option value="+971">+971</option>
+                        <option value="+91">IN (+91)</option>
+                        <option value="+1">US (+1)</option>
+                        <option value="+44">UK (+44)</option>
+                        <option value="+971">AE (+971)</option>
                       </select>
                     </div>
 
@@ -576,12 +611,14 @@ export default function AuthModal() {
                       value={rawPhone}
                       onChange={(e) => setRawPhone(e.target.value)}
                       placeholder="98765 43210"
-                      className="flex-1 px-3 py-2 text-xs font-semibold text-gray-900 focus:outline-none"
+                      className="flex-1 px-3 py-2 text-base sm:text-xs font-semibold text-gray-900 focus:outline-none min-h-[42px]"
                     />
                   </div>
                   <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-emerald-500 inline" />
-                    We will send a 6-digit OTP code to verify.
+                    {isOtpEnabled
+                      ? 'We will verify your number with a 6-digit OTP.'
+                      : 'Enter your mobile number to continue to the menu.'}
                   </p>
                 </div>
 
@@ -590,7 +627,15 @@ export default function AuthModal() {
                   disabled={loading || rawPhone.replace(/\D/g, '').length < 7}
                   className="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 active:scale-98 text-white font-extrabold text-xs shadow-md shadow-brand-500/25 flex items-center justify-center gap-1.5 transition-all min-h-[40px] disabled:opacity-50"
                 >
-                  <span>{loading ? 'Sending OTP...' : 'Send 6-Digit OTP'}</span>
+                  <span>
+                    {loading
+                      ? isOtpEnabled
+                        ? 'Sending OTP...'
+                        : 'Entering Menu...'
+                      : isOtpEnabled
+                      ? 'Send 6-Digit OTP'
+                      : 'Confirm & Enter Menu'}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </form>

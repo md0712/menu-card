@@ -15,7 +15,11 @@ import {
   Eye,
   RefreshCw,
   Globe,
-  Database
+  Database,
+  ShoppingBag,
+  ShieldCheck,
+  Utensils,
+  Users
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { api } from '../services/api';
@@ -37,7 +41,16 @@ export default function Settings() {
     tableCount: 20,
     address: '124 Park Avenue, Food Street, City Center',
     openingHours: '11:00 AM - 11:30 PM',
-    upiId: 'gourmetfeast@upi'
+    upiId: 'gourmetfeast@upi',
+    enableTakeaway: true,
+    enableDineIn: true,
+    enableDelivery: true,
+    otpAuthEnabled: true,
+    requireLoginOnStart: true,
+    showCustomerName: true,
+    requireCustomerName: false,
+    requireCustomerPhone: true,
+    requireDeliveryAddress: true
   });
 
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -71,10 +84,40 @@ export default function Settings() {
         shopName: canonicalName,
         restaurantName: canonicalName,
         logo: globalSettings.logo || '',
-        heroBannerImage: globalSettings.heroBannerImage || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80'
+        heroBannerImage: globalSettings.heroBannerImage || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80',
+        enableTakeaway: globalSettings.enableTakeaway !== false,
+        enableDineIn: globalSettings.enableDineIn !== false,
+        enableDelivery: globalSettings.enableDelivery !== false,
+        otpAuthEnabled: globalSettings.otpAuthEnabled !== false,
+        requireLoginOnStart: globalSettings.requireLoginOnStart !== false,
+        showCustomerName: globalSettings.showCustomerName !== false,
+        requireCustomerName: Boolean(globalSettings.requireCustomerName),
+        requireCustomerPhone: globalSettings.requireCustomerPhone !== false,
+        requireDeliveryAddress: globalSettings.requireDeliveryAddress !== false
       });
     }
   }, [globalSettings]);
+
+  // Immediately toggle & persist boolean settings so customer view updates right away
+  const handleToggleSetting = async (field) => {
+    const currentVal =
+      field === 'requireCustomerName' ? Boolean(formData[field]) : formData[field] !== false;
+    const nextVal = !currentVal;
+    const updatedForm = { ...formData, [field]: nextVal };
+    setFormData(updatedForm);
+    try {
+      const canonicalName = (updatedForm.shopName || updatedForm.restaurantName || 'Gourmet Feast').trim();
+      await updateSettings({
+        ...updatedForm,
+        shopName: canonicalName,
+        restaurantName: canonicalName
+      });
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2500);
+    } catch (err) {
+      alert('Failed to update setting. Please try again.');
+    }
+  };
 
   // Handle image file upload (convert to Base64 data URL)
   const handleLogoFileUpload = (e) => {
@@ -177,7 +220,295 @@ export default function Settings() {
           {/* Left Column: Shop Name & Logo Configuration */}
           <div className="lg:col-span-7 space-y-6">
             
-            {/* Card 1: Shop Name & Logo Upload */}
+            {/* Card 1: Order Type Management */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-brand-600" />
+                  <span>Order Type Management</span>
+                </h2>
+                <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                  Live Controls
+                </span>
+              </div>
+
+              <p className="text-xs text-gray-500">
+                Independently enable or disable order types. Only enabled options appear to customers (Takeaway is selected as default).
+              </p>
+
+              <div className="space-y-3">
+                {/* Takeaway Toggle */}
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-xs sm:text-sm text-gray-900">Takeaway</span>
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                        Default
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-0.5">Self-pickup parcel orders at counter</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.enableTakeaway !== false}
+                    onClick={() => handleToggleSetting('enableTakeaway')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                      formData.enableTakeaway !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* Dine-in Toggle */}
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">Dine-in</span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">Table service ordering for seated guests</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.enableDineIn !== false}
+                    onClick={() => handleToggleSetting('enableDineIn')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                      formData.enableDineIn !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* Delivery Toggle */}
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">Delivery</span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">Home & office doorstep delivery with address</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.enableDelivery !== false}
+                    onClick={() => handleToggleSetting('enableDelivery')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                      formData.enableDelivery !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2: Dining Management */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
+                  <Utensils className="w-5 h-5 text-brand-600" />
+                  <span>Dining Management</span>
+                </h2>
+                <span
+                  className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                    formData.enableDineIn !== false
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  {formData.enableDineIn !== false ? 'Dining Open' : 'Dining Closed'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                <div>
+                  <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                    Enable Dine-in Availability
+                  </span>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    {formData.enableDineIn !== false
+                      ? 'Dine-in option and table selection are visible to customers.'
+                      : 'Dine-in option is hidden from all customer ordering screens.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={formData.enableDineIn !== false}
+                  onClick={() => handleToggleSetting('enableDineIn')}
+                  className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                    formData.enableDineIn !== false ? 'bg-emerald-500 justify-end' : 'bg-gray-300 justify-start'
+                  }`}
+                >
+                  <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                </button>
+              </div>
+            </div>
+
+            {/* Card 3: Customer Details Settings */}
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-brand-600" />
+                  <span>Customer Details Settings</span>
+                </h2>
+                <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                  Login &amp; Checkout
+                </span>
+              </div>
+
+              <p className="text-xs text-gray-500">
+                Control first-time mobile login, OTP verification, and which customer fields are visible or mandatory at checkout.
+              </p>
+
+              <div className="space-y-3">
+                {/* First-Time Mobile Prompt */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                      First-Time Mobile Login Prompt
+                    </span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Ask customers for their mobile number when opening the app for the first time.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.requireLoginOnStart !== false}
+                    onClick={() => handleToggleSetting('requireLoginOnStart')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                      formData.requireLoginOnStart !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* OTP Verification */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-brand-600" />
+                      <span className="font-extrabold text-xs sm:text-sm text-gray-900">
+                        Customer OTP Verification
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Verify customer mobile numbers using a 6-digit OTP code.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.otpAuthEnabled !== false}
+                    onClick={() => handleToggleSetting('otpAuthEnabled')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                      formData.otpAuthEnabled !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* Show Name Field */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                      Show Customer Name Field
+                    </span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Display the customer name field on the checkout form.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.showCustomerName !== false}
+                    onClick={() => handleToggleSetting('showCustomerName')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                      formData.showCustomerName !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* Make Name Mandatory */}
+                {formData.showCustomerName !== false && (
+                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                    <div>
+                      <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                        Require Customer Name at Checkout
+                      </span>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        {formData.requireCustomerName
+                          ? 'Mandatory: Customers must enter their name to place an order.'
+                          : 'Optional: Customers can place orders without entering a name.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(formData.requireCustomerName)}
+                      onClick={() => handleToggleSetting('requireCustomerName')}
+                      className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                        formData.requireCustomerName ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                      }`}
+                    >
+                      <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Make Mobile Number Mandatory */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                      Require Mobile Number at Checkout
+                    </span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Require a valid 10-digit mobile number before confirming orders.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.requireCustomerPhone !== false}
+                    onClick={() => handleToggleSetting('requireCustomerPhone')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                      formData.requireCustomerPhone !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                {/* Make Delivery Address Mandatory */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div>
+                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                      Require Delivery Address (Delivery Orders)
+                    </span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Make delivery address mandatory whenever Delivery order type is chosen.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.requireDeliveryAddress !== false}
+                    onClick={() => handleToggleSetting('requireDeliveryAddress')}
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
+                      formData.requireDeliveryAddress !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3: Shop Name & Logo Upload */}
             <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
@@ -447,7 +778,7 @@ export default function Settings() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Opening Hours</label>
                   <input
@@ -455,7 +786,7 @@ export default function Settings() {
                     value={formData.openingHours}
                     onChange={(e) => setFormData({ ...formData, openingHours: e.target.value })}
                     placeholder="11:00 AM - 11:30 PM"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[42px]"
                   />
                 </div>
 
@@ -466,19 +797,19 @@ export default function Settings() {
                     value={formData.upiId || ''}
                     onChange={(e) => setFormData({ ...formData, upiId: e.target.value })}
                     placeholder="shopname@upi"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-base sm:text-xs focus:outline-none min-h-[42px]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 xs:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Currency</label>
                   <input
                     type="text"
                     value={formData.currencySymbol}
                     onChange={(e) => setFormData({ ...formData, currencySymbol: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-center text-xs focus:outline-none min-h-[40px]"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-center text-base sm:text-xs focus:outline-none min-h-[42px]"
                   />
                 </div>
 
@@ -488,7 +819,7 @@ export default function Settings() {
                     type="number"
                     value={formData.taxRate}
                     onChange={(e) => setFormData({ ...formData, taxRate: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-xs focus:outline-none min-h-[40px]"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[42px]"
                   />
                 </div>
 
@@ -498,7 +829,7 @@ export default function Settings() {
                     type="number"
                     value={formData.tableCount}
                     onChange={(e) => setFormData({ ...formData, tableCount: parseInt(e.target.value) || 1 })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-xs focus:outline-none min-h-[40px]"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[42px]"
                   />
                 </div>
               </div>

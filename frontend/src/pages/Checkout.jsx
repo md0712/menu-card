@@ -9,7 +9,8 @@ import {
   Receipt,
   UtensilsCrossed,
   Printer,
-  MessageCircle
+  MessageCircle,
+  MapPin
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCart } from '../context/CartContext';
@@ -20,14 +21,22 @@ import { printCustomerBill } from '../utils/billPrinter';
 import LiveOrderTracker from '../components/LiveOrderTracker';
 
 export default function Checkout() {
-  const { cart, subTotal, tableNumber, orderType, specialInstructions, clearCart } = useCart();
-  const { currentUser, setAuthModalOpen } = useAuth();
+  const {
+    cart,
+    subTotal,
+    tableNumber,
+    orderType,
+    setOrderType,
+    customerAddress,
+    setCustomerAddress,
+    specialInstructions,
+    clearCart
+  } = useCart();
+  const { currentUser, setAuthModalOpen, updateCustomerProfile } = useAuth();
   const navigate = useNavigate();
 
-  // Step 1 & 3: Customer Details (Ask only for Name and WhatsApp number; auto-fill from signed-in user)
-  const [customerName, setCustomerName] = useState(
-    currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : '')
-  );
+  // Step 1 & 3: Customer Details (auto-fill phone only; never auto-save a fake name)
+  const [customerName, setCustomerName] = useState(currentUser?.displayName || '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phoneNumber || '');
   const [whatsappOptIn, setWhatsappOptIn] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,20 +44,29 @@ export default function Checkout() {
   const [validationError, setValidationError] = useState('');
   const { settings } = useSettings();
 
-  // Auto-fill details if user signs in while on page
+  const enabledOrderModes = [
+    settings?.enableTakeaway !== false && { id: 'takeaway', label: 'Takeaway' },
+    settings?.enableDineIn !== false && { id: 'dine_in', label: 'Dine-In' },
+    settings?.enableDelivery !== false && { id: 'delivery', label: 'Delivery' }
+  ].filter(Boolean);
+
+  // Auto-fill verified mobile number if user signs in while on page (do NOT invent a name)
   useEffect(() => {
     if (currentUser) {
-      if (!customerName && (currentUser.displayName || currentUser.email)) {
-        setCustomerName(currentUser.displayName || currentUser.email.split('@')[0]);
+      if (!customerName && currentUser.displayName) {
+        setCustomerName(currentUser.displayName);
       }
       if (!customerPhone && currentUser.phoneNumber) {
         setCustomerPhone(currentUser.phoneNumber);
+      }
+      if (!customerAddress && currentUser.address) {
+        setCustomerAddress(currentUser.address);
       }
     }
   }, [currentUser]);
 
   const taxAmount = (subTotal * 5) / 100;
-  const serviceCharge = orderType === 'takeaway' ? 25 : 0;
+  const serviceCharge = orderType === 'takeaway' || orderType === 'delivery' ? 25 : 0;
   const grandTotal = subTotal + taxAmount + serviceCharge;
 
   // Step 4, 5, 6: Confirm Order & Background Automatic Bill Generation
@@ -60,13 +78,28 @@ export default function Checkout() {
       return;
     }
 
-    if (!customerName.trim()) {
+    if (enabledOrderModes.length === 0) {
+      setValidationError('Ordering is currently disabled by the restaurant.');
+      return;
+    }
+
+    const showName = settings?.showCustomerName !== false;
+    const isNameRequired = showName && Boolean(settings?.requireCustomerName);
+    const isPhoneRequired = settings?.requireCustomerPhone !== false;
+    const isAddressRequired = orderType === 'delivery' && settings?.requireDeliveryAddress !== false;
+
+    if (isNameRequired && !customerName.trim()) {
       setValidationError('Please enter your name.');
       return;
     }
 
-    if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+    if (isPhoneRequired && (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10)) {
       setValidationError('Please enter a valid 10-digit WhatsApp/mobile number.');
+      return;
+    }
+
+    if (isAddressRequired && !customerAddress.trim()) {
+      setValidationError('Please enter your delivery address.');
       return;
     }
 
@@ -82,7 +115,13 @@ export default function Checkout() {
       const orderPayload = {
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
-        tableNumber: orderType === 'dine_in' ? tableNumber : 'Takeaway',
+        customerAddress: customerAddress.trim(),
+        tableNumber:
+          orderType === 'dine_in'
+            ? tableNumber
+            : orderType === 'delivery'
+            ? 'Delivery'
+            : 'Takeaway',
         orderType,
         items: cart,
         specialInstructions,
@@ -100,6 +139,14 @@ export default function Checkout() {
       // 1. Automatically save order in Backend & Firestore
       const created = await api.createOrder(orderPayload);
 
+      // Update customer profile with their entered name so next screen/visit displays their name
+      if (customerName.trim() && updateCustomerProfile) {
+        await updateCustomerProfile({
+          displayName: customerName.trim(),
+          phoneNumber: customerPhone.trim()
+        });
+      }
+
       // 2. Automatically generate bill & deliver to WhatsApp in the background
       // (No manual download or manual WhatsApp opening required)
       const settings = await api.getSettings();
@@ -108,6 +155,9 @@ export default function Checkout() {
         logo: settings?.logo || '',
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
+        customerAddress: customerAddress.trim(),
+        orderType,
+        tableNumber: orderPayload.tableNumber,
         orderId: created.orderId || created.id,
         items: cart,
         subTotal,
@@ -179,7 +229,7 @@ export default function Checkout() {
             <div className="space-y-0.5">
               <p className="font-extrabold text-emerald-950">WhatsApp Bill Delivered Automatically</p>
               <p className="text-emerald-800 text-[11px]">
-                Invoice dispatched in background to <b>+{inv.customerPhone}</b>. No manual steps needed.
+                Invoice dispatched in background to <b>{inv.customerPhone?.startsWith('+') ? inv.customerPhone : `+${inv.customerPhone}`}</b>. No manual steps needed.
               </p>
             </div>
           </div>
@@ -189,6 +239,9 @@ export default function Checkout() {
             order={completedOrder}
             tableNumber={completedOrder.tableNumber}
             orderType={completedOrder.orderType}
+            onOrderCompleted={(updated) =>
+              setCompletedOrder((prev) => (prev ? { ...prev, status: updated?.status || 'completed' } : prev))
+            }
           />
 
           {/* Generated Official Invoice Receipt */}
@@ -216,12 +269,12 @@ export default function Checkout() {
                 {settings?.tagline || 'Digital QR & WhatsApp Ordering'}
               </p>
               <p className="text-[10px] text-gray-400">
-                📍 {settings?.address || '124 Park Avenue, Food Street'}
+                {settings?.address || '124 Park Avenue, Food Street'}
               </p>
 
               <div className="pt-2">
                 <span className="inline-block px-3 py-1 rounded-full bg-gray-900 text-white text-[10px] font-black uppercase tracking-wider">
-                  🧾 TAX INVOICE / CASH BILL
+                  TAX INVOICE / CASH BILL
                 </span>
               </div>
             </div>
@@ -233,21 +286,35 @@ export default function Checkout() {
                   Bill No: <b className="text-gray-900 text-xs">#{completedOrder.orderId || completedOrder.id}</b>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-brand-50 text-brand-700 border border-brand-200">
-                  {completedOrder.orderType === 'dine_in' ? `🍽️ Table #${completedOrder.tableNumber}` : '🛍️ Takeaway'}
+                  {completedOrder.orderType === 'dine_in'
+                    ? `Table #${completedOrder.tableNumber}`
+                    : completedOrder.orderType === 'delivery'
+                    ? 'Delivery'
+                    : 'Takeaway'}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-gray-600">
+                {inv.customerName ? (
+                  <div>
+                    <span className="text-gray-400">Customer: </span>
+                    <span className="font-bold text-gray-900">{inv.customerName}</span>
+                  </div>
+                ) : null}
                 <div>
-                  <span className="text-gray-400">👤 Guest: </span>
-                  <span className="font-bold text-gray-900">{inv.customerName}</span>
+                  <span className="text-gray-400">Mobile: </span>
+                  <span className="font-bold text-gray-900">{inv.customerPhone?.startsWith('+') ? inv.customerPhone : `+${inv.customerPhone}`}</span>
                 </div>
-                <div>
-                  <span className="text-gray-400">📱 Phone: </span>
-                  <span className="font-bold text-gray-900">+{inv.customerPhone}</span>
-                </div>
+                {(completedOrder.customerAddress || inv.customerAddress) && (
+                  <div className="sm:col-span-2 text-[11px] text-gray-700 pt-0.5">
+                    <span className="text-gray-400">Address: </span>
+                    <span className="font-bold text-gray-900">
+                      {completedOrder.customerAddress || inv.customerAddress}
+                    </span>
+                  </div>
+                )}
                 <div className="sm:col-span-2 text-[10px] text-gray-400 pt-0.5">
-                  <span>📅 Ordered: </span>
+                  <span>Ordered: </span>
                   <span className="font-mono text-gray-600">{inv.orderDateTime || 'Just now'}</span>
                 </div>
               </div>
@@ -265,7 +332,17 @@ export default function Checkout() {
                   <div key={idx} className="flex justify-between items-start text-xs">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-1.5 text-gray-900 font-bold">
-                        <span className="text-[10px]">{it.isVeg !== false ? '🟢' : '🔴'}</span>
+                        <span
+                          className={`w-2.5 h-2.5 rounded-xs border flex items-center justify-center shrink-0 ${
+                            it.isVeg !== false ? 'border-emerald-600' : 'border-rose-600'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              it.isVeg !== false ? 'bg-emerald-600' : 'bg-rose-600'
+                            }`}
+                          />
+                        </span>
                         <span>{it.name}</span>
                       </div>
                       <div className="text-[11px] text-gray-400 font-mono pl-4">
@@ -362,7 +439,12 @@ export default function Checkout() {
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-gray-900">Proceed to Checkout</h1>
               <p className="text-xs text-gray-500 mt-0.5">
-                {orderType === 'dine_in' ? `Dine-In • Table #${tableNumber}` : 'Takeaway Pickup'} • {cart.length} item{cart.length > 1 ? 's' : ''}
+                {orderType === 'dine_in'
+                  ? `Dine-In • Table #${tableNumber}`
+                  : orderType === 'delivery'
+                  ? 'Home / Office Delivery'
+                  : 'Takeaway Pickup'}{' '}
+                • {cart.length} item{cart.length > 1 ? 's' : ''}
               </p>
             </div>
             <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
@@ -371,18 +453,18 @@ export default function Checkout() {
           </div>
 
           {/* Step 1: Customer Sign In Status */}
-          {currentUser ? (
+            {currentUser ? (
             <div className="p-3 bg-brand-50/60 border border-brand-200/80 rounded-2xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                  {currentUser.displayName ? currentUser.displayName[0].toUpperCase() : 'U'}
+                  <Phone className="w-3.5 h-3.5" />
                 </div>
                 <div>
                   <span className="font-extrabold text-gray-900 block">
-                    Signed in as {currentUser.displayName || currentUser.email}
+                    Signed in as {currentUser.displayName || currentUser.phoneNumber || currentUser.email}
                   </span>
                   <span className="text-[10px] text-brand-700 font-semibold">
-                    ✓ Profile details auto-filled. No extra sign in needed.
+                    ✓ Mobile number auto-filled.
                   </span>
                 </div>
               </div>
@@ -390,54 +472,70 @@ export default function Checkout() {
           ) : (
             <div className="p-3 bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 text-gray-600">
-                <User className="w-4 h-4 text-gray-400" />
-                <span>Have an account with us?</span>
+                <Phone className="w-4 h-4 text-gray-400" />
+                <span>Already verified your mobile number?</span>
               </div>
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
                 className="text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline"
               >
-                Sign In to Autofill
+                Verify Mobile
               </button>
             </div>
           )}
 
-          {/* Step 3: Ask ONLY for Customer Name and WhatsApp Number */}
+          {/* Step 3: Name (Optional), Mobile Number (Mandatory), Delivery Address (Mandatory for delivery) */}
           <div className="space-y-3 pt-1">
             <h3 className="font-extrabold text-xs sm:text-sm text-gray-900">
-              Customer Contact Information
+              Customer Details
             </h3>
             
             <div className="space-y-3">
-              {/* Customer Name */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Customer Name <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[44px]"
-                  />
+              {/* Customer Name (Controlled by Admin Customer Details Settings) */}
+              {settings?.showCustomerName !== false && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Customer Name{' '}
+                    {settings?.requireCustomerName ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-gray-400 font-normal">(Optional)</span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required={Boolean(settings?.requireCustomerName)}
+                      placeholder={
+                        settings?.requireCustomerName
+                          ? 'Enter your name'
+                          : 'Enter your name (optional)'
+                      }
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[44px]"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* WhatsApp / Mobile Number */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
-                  WhatsApp / Mobile Number <span className="text-rose-500">*</span>
+                  Mobile / WhatsApp Number{' '}
+                  {settings?.requireCustomerPhone !== false ? (
+                    <span className="text-rose-500">*</span>
+                  ) : (
+                    <span className="text-gray-400 font-normal">(Optional)</span>
+                  )}
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
-                    required
+                    required={settings?.requireCustomerPhone !== false}
                     placeholder="e.g. 9876543210"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
@@ -445,6 +543,64 @@ export default function Checkout() {
                   />
                 </div>
               </div>
+
+              {/* Order Mode Quick Switcher (Only Admin-Enabled Order Types) */}
+              {enabledOrderModes.length > 0 && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                    Order Type
+                  </label>
+                  <div
+                    className={`grid gap-2 ${
+                      enabledOrderModes.length === 1
+                        ? 'grid-cols-1'
+                        : enabledOrderModes.length === 2
+                        ? 'grid-cols-2'
+                        : 'grid-cols-1 xs:grid-cols-3'
+                    }`}
+                  >
+                    {enabledOrderModes.map((mode) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setOrderType(mode.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all min-h-[40px] ${
+                          orderType === mode.id
+                            ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-2xs'
+                            : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Delivery Address (Controlled by Admin Customer Details Settings) */}
+              {orderType === 'delivery' && settings?.enableDelivery !== false && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Delivery Address{' '}
+                    {settings?.requireDeliveryAddress !== false ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-gray-400 font-normal">(Optional)</span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                    <textarea
+                      rows="2"
+                      required={settings?.requireDeliveryAddress !== false}
+                      placeholder="Flat / House No., Building, Street, Landmark, Pincode..."
+                      value={customerAddress}
+                      onChange={(e) => setCustomerAddress(e.target.value)}
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Required Customer Opt-in Checkbox for WhatsApp Bill */}
               <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
@@ -515,7 +671,7 @@ export default function Checkout() {
                 </div>
                 {serviceCharge > 0 && (
                   <div className="flex justify-between">
-                    <span>Packaging Charge</span>
+                    <span>{orderType === 'delivery' ? 'Packaging & Delivery Charge' : 'Packaging Charge'}</span>
                     <span>₹{serviceCharge.toFixed(2)}</span>
                   </div>
                 )}

@@ -58,6 +58,42 @@ const settingsSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    enableTakeaway: {
+      type: Boolean,
+      default: true,
+    },
+    enableDineIn: {
+      type: Boolean,
+      default: true,
+    },
+    enableDelivery: {
+      type: Boolean,
+      default: true,
+    },
+    otpAuthEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    requireLoginOnStart: {
+      type: Boolean,
+      default: true,
+    },
+    showCustomerName: {
+      type: Boolean,
+      default: true,
+    },
+    requireCustomerName: {
+      type: Boolean,
+      default: false,
+    },
+    requireCustomerPhone: {
+      type: Boolean,
+      default: true,
+    },
+    requireDeliveryAddress: {
+      type: Boolean,
+      default: true,
+    },
   },
   { timestamps: true }
 );

@@ -52,7 +52,8 @@ export default function Home() {
     settings?.heroBannerImage ||
     'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80';
 
-  const slidingProducts = featuredItems.slice(0, 5);
+  const enabledItems = featuredItems.filter((item) => item.enabled !== false);
+  const slidingProducts = enabledItems.slice(0, 5);
 
   // Auto-play sliding products
   useEffect(() => {
@@ -82,11 +83,11 @@ export default function Home() {
     }, 2000);
   };
 
-  const trendingItems = featuredItems.slice(0, 4);
-  const chefSpecials = featuredItems.filter((i) => i.badge === "Chef's Choice" || i.rating >= 4.8).slice(0, 4);
+  const trendingItems = enabledItems.slice(0, 4);
+  const chefSpecials = enabledItems.filter((i) => i.badge === "Chef's Choice" || i.rating >= 4.8).slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-20 overflow-x-hidden">
+    <div className="min-h-screen bg-gray-50/50 pb-20 overflow-x-clip">
       
       {/* Hero Section with Shop Background & Side-by-Side Sliding Products */}
       <section className="relative overflow-hidden text-white py-5 sm:py-8 lg:py-20 px-3.5 sm:px-6 lg:px-8">
@@ -180,16 +181,26 @@ export default function Home() {
 
                 <div className="relative h-44 rounded-xl overflow-hidden mb-2.5 bg-dark-950">
                   <img
-                    src={slidingProducts[activeSlide].image}
+                    src={slidingProducts[activeSlide].images?.[0] || slidingProducts[activeSlide].image}
                     alt={slidingProducts[activeSlide].name}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-dark-950/90 via-transparent to-black/30" />
 
                   {/* Badge */}
-                  <div className="absolute top-2 left-2">
+                  <div className="absolute top-2 left-2 flex items-center gap-1.5">
                     <span className="bg-gradient-to-r from-brand-500 to-amber-500 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-md">
                       {slidingProducts[activeSlide].badge || "Today's Star Special"}
+                    </span>
+                    <span className="bg-white/95 px-1.5 py-0.5 rounded text-[9px] font-black flex items-center gap-1">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          slidingProducts[activeSlide].isVeg ? 'bg-emerald-600' : 'bg-rose-600'
+                        }`}
+                      />
+                      <span className={slidingProducts[activeSlide].isVeg ? 'text-emerald-700' : 'text-rose-700'}>
+                        {slidingProducts[activeSlide].isVeg ? 'VEG' : 'NON-VEG'}
+                      </span>
                     </span>
                   </div>
 
@@ -381,16 +392,26 @@ export default function Home() {
                     {/* Food Photo Container */}
                     <div className="relative h-48 sm:h-56 rounded-2xl overflow-hidden mb-3.5 bg-dark-950">
                       <img
-                        src={slidingProducts[activeSlide].image}
+                        src={slidingProducts[activeSlide].images?.[0] || slidingProducts[activeSlide].image}
                         alt={slidingProducts[activeSlide].name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-transparent to-black/30" />
 
                       {/* Badge */}
-                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 items-center">
                         <span className="bg-gradient-to-r from-brand-500 to-amber-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md">
                           {slidingProducts[activeSlide].badge || "Today's Star Special"}
+                        </span>
+                        <span className="bg-white/95 px-2 py-0.5 rounded-md text-[10px] font-black flex items-center gap-1">
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              slidingProducts[activeSlide].isVeg ? 'bg-emerald-600' : 'bg-rose-600'
+                            }`}
+                          />
+                          <span className={slidingProducts[activeSlide].isVeg ? 'text-emerald-700' : 'text-rose-700'}>
+                            {slidingProducts[activeSlide].isVeg ? 'VEG' : 'NON-VEG'}
+                          </span>
                         </span>
                       </div>
 

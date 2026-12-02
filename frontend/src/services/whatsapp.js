@@ -6,8 +6,9 @@ export const generateWhatsAppMessage = ({
   orderId,
   customerName,
   customerPhone,
+  customerAddress,
   tableNumber,
-  orderType, // 'dine_in' | 'takeaway'
+  orderType, // 'dine_in' | 'takeaway' | 'delivery'
   items,
   specialInstructions,
   subTotal,
@@ -20,22 +21,29 @@ export const generateWhatsAppMessage = ({
   const line = '──────────────────────';
   const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  let msg = `*🍽️ NEW ORDER: #${orderId}*\n`;
+  let msg = `*NEW ORDER: #${orderId}*\n`;
   msg += `_Placed at: ${timeStr}_\n`;
   msg += `${line}\n`;
-  msg += `*👤 Customer:* ${customerName || 'Guest'}\n`;
-  if (customerPhone) msg += `*📱 Phone:* ${customerPhone}\n`;
-  msg += `*📍 Type:* ${orderType === 'dine_in' ? `Dine-In (Table #${tableNumber})` : '🥡 Takeaway / Parcel'}\n`;
-  msg += `*💳 Payment:* ${paymentMethod}\n`;
+  if (customerName) msg += `*Customer:* ${customerName}\n`;
+  if (customerPhone) msg += `*Phone:* ${customerPhone}\n`;
+  msg += `*Type:* ${
+    orderType === 'dine_in'
+      ? `Dine-In (Table #${tableNumber})`
+      : orderType === 'delivery'
+      ? 'Home Delivery'
+      : 'Takeaway / Parcel'
+  }\n`;
+  if (customerAddress) msg += `*Address:* ${customerAddress}\n`;
+  msg += `*Payment:* ${paymentMethod}\n`;
   msg += `${line}\n`;
-  msg += `*📋 ORDER ITEMS:*\n`;
+  msg += `*ORDER ITEMS:*\n`;
 
   items.forEach((item, index) => {
     const itemTotal = item.price * item.quantity;
-    const vegIcon = item.isVeg ? '🟢' : '🔴';
-    msg += `${index + 1}. ${vegIcon} *${item.name}* x ${item.quantity} = ${currency}${itemTotal}\n`;
+    const dietLabel = item.isVeg !== false ? '[VEG]' : '[NON-VEG]';
+    msg += `${index + 1}. ${dietLabel} *${item.name}* x ${item.quantity} = ${currency}${itemTotal}\n`;
     if (item.specialNotes) {
-      msg += `   ↳ _Note: ${item.specialNotes}_\n`;
+      msg += `   -> _Note: ${item.specialNotes}_\n`;
     }
   });
 
@@ -43,11 +51,11 @@ export const generateWhatsAppMessage = ({
   msg += `*Subtotal:* ${currency}${subTotal.toFixed(2)}\n`;
   if (taxAmount > 0) msg += `*Taxes & GST:* ${currency}${taxAmount.toFixed(2)}\n`;
   if (serviceCharge > 0) msg += `*Packaging / Service:* ${currency}${serviceCharge.toFixed(2)}\n`;
-  msg += `*💰 TOTAL AMOUNT:* *${currency}${grandTotal.toFixed(2)}*\n`;
+  msg += `*TOTAL AMOUNT:* *${currency}${grandTotal.toFixed(2)}*\n`;
   msg += `${line}\n`;
 
   if (specialInstructions && specialInstructions.trim()) {
-    msg += `*📝 Chef Notes:* ${specialInstructions.trim()}\n`;
+    msg += `*Chef Notes:* ${specialInstructions.trim()}\n`;
     msg += `${line}\n`;
   }
 

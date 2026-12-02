@@ -128,6 +128,32 @@ export default function OrderHistory() {
     }
   };
 
+  const handleOrderCompleted = async (orderToComplete) => {
+    const targetId = orderToComplete?.orderId || orderToComplete?.id;
+    if (!targetId) return;
+
+    try {
+      await api.updateOrderStatus(targetId, 'completed');
+      setOrders((prev) =>
+        prev.map((o) => ((o.orderId || o.id) === targetId ? { ...o, status: 'completed' } : o))
+      );
+      setSelectedOrder((prev) =>
+        prev && (prev.orderId || prev.id) === targetId ? { ...prev, status: 'completed' } : prev
+      );
+      try {
+        const recentStr = sessionStorage.getItem('guest_recent_order');
+        if (recentStr) {
+          const recent = JSON.parse(recentStr);
+          if (recent.orderId === targetId || recent.id === targetId) {
+            sessionStorage.setItem('guest_recent_order', JSON.stringify({ ...recent, status: 'completed' }));
+          }
+        }
+      } catch (_) {}
+    } catch (err) {
+      console.error('Failed to complete order:', err);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50/60 pb-24 pt-4 sm:pt-8">
       <div className="max-w-5xl mx-auto px-3 sm:px-6 space-y-6">
@@ -217,7 +243,7 @@ export default function OrderHistory() {
             </div>
 
             <p className="text-[11px] text-gray-400 pt-2">
-              💡 Tip: If you placed an order at the counter, enter your 6-digit Order ID above to track your food.
+              Tip: If you placed an order at the counter, enter your 6-digit Order ID above to track your food.
             </p>
           </div>
         )}
@@ -244,6 +270,15 @@ export default function OrderHistory() {
               order={selectedOrder}
               tableNumber={selectedOrder.tableNumber}
               orderType={selectedOrder.orderType}
+              onOrderCompleted={(updated) => {
+                const targetId = updated?.orderId || updated?.id;
+                setOrders((prev) =>
+                  prev.map((o) => ((o.orderId || o.id) === targetId ? { ...o, status: 'completed' } : o))
+                );
+                setSelectedOrder((prev) =>
+                  prev && (prev.orderId || prev.id) === targetId ? { ...prev, status: 'completed' } : prev
+                );
+              }}
             />
           </div>
         )}
@@ -288,9 +323,19 @@ export default function OrderHistory() {
                           </span>
                           <span>•</span>
                           <span>
-                            {order.orderType === 'dine_in' ? `Table #${order.tableNumber}` : 'Takeaway'}
+                            {order.orderType === 'dine_in'
+                              ? `Table #${order.tableNumber}`
+                              : order.orderType === 'delivery'
+                              ? 'Delivery'
+                              : 'Takeaway'}
                           </span>
                         </div>
+                        {order.customerAddress && (
+                          <p className="text-[10px] text-gray-500 flex items-center gap-1 pt-0.5">
+                            <MapPin className="w-3 h-3 text-brand-500 shrink-0" />
+                            <span className="truncate max-w-[220px]">{order.customerAddress}</span>
+                          </p>
+                        )}
                       </div>
 
                       {/* Status Badge */}
@@ -339,7 +384,19 @@ export default function OrderHistory() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        {order.status !== 'completed' && order.status !== 'cancelled' && (
+                          <button
+                            type="button"
+                            onClick={() => handleOrderCompleted(order)}
+                            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all"
+                            title="Confirm Order Picked Up / Completed"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Picked / Completed</span>
+                          </button>
+                        )}
+
                         {/* Live Track Button */}
                         <button
                           type="button"

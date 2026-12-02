@@ -31,13 +31,13 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_CATEGORIES = [
-  { id: 'all', name: 'All Dishes', icon: '🍽️', sortOrder: 0 },
-  { id: 'starters', name: 'Starters & Bites', icon: '🥟', sortOrder: 1 },
-  { id: 'pizzas', name: 'Artisan Pizzas', icon: '🍕', sortOrder: 2 },
-  { id: 'burgers', name: 'Gourmet Burgers', icon: '🍔', sortOrder: 3 },
-  { id: 'mains', name: 'Main Course', icon: '🍲', sortOrder: 4 },
-  { id: 'beverages', name: 'Beverages & Mocktails', icon: '🍹', sortOrder: 5 },
-  { id: 'desserts', name: 'Desserts & Bakes', icon: '🍰', sortOrder: 6 },
+  { id: 'all', name: 'All Dishes', sortOrder: 0 },
+  { id: 'starters', name: 'Starters & Bites', sortOrder: 1 },
+  { id: 'pizzas', name: 'Artisan Pizzas', sortOrder: 2 },
+  { id: 'burgers', name: 'Gourmet Burgers', sortOrder: 3 },
+  { id: 'mains', name: 'Main Course', sortOrder: 4 },
+  { id: 'beverages', name: 'Beverages & Mocktails', sortOrder: 5 },
+  { id: 'desserts', name: 'Desserts & Bakes', sortOrder: 6 },
 ];
 
 const DEFAULT_MENU = [];
@@ -56,7 +56,16 @@ const DEFAULT_SETTINGS = {
   address: '124 Park Avenue, Food Street, City Center',
   openingHours: '11:00 AM - 11:30 PM',
   isTakingOrders: true,
-  upiId: 'gourmetfeast@upi'
+  upiId: 'gourmetfeast@upi',
+  enableTakeaway: true,
+  enableDineIn: true,
+  enableDelivery: true,
+  otpAuthEnabled: true,
+  requireLoginOnStart: true,
+  showCustomerName: true,
+  requireCustomerName: false,
+  requireCustomerPhone: true,
+  requireDeliveryAddress: true
 };
 
 const getAuthHeaders = () => {
@@ -404,6 +413,7 @@ export const api = {
       orderId: o.orderId || o.id,
       customerName: o.customerName || 'Guest Diner',
       customerPhone: o.customerPhone || '',
+      customerAddress: o.customerAddress || '',
       tableNumber: o.tableNumber || '1',
       orderType: o.orderType || 'dine_in',
       items: o.items || [],
@@ -416,7 +426,9 @@ export const api = {
       paymentStatus: o.paymentStatus === 'paid' || o.status === 'completed' ? 'Completed' : 'Pending',
       referenceId: `REF-${o.orderId || Math.floor(100000 + Math.random() * 900000)}`,
       settledBy: 'Admin Cashier',
-      notes: `Order for Table #${o.tableNumber || '1'}`,
+      notes: o.customerAddress
+        ? `Address: ${o.customerAddress}`
+        : `Order for Table #${o.tableNumber || '1'}`,
       createdAt: o.createdAt || new Date().toISOString()
     }));
 
@@ -604,8 +616,9 @@ export const api = {
             data.restaurantName = 'Gourmet Feast';
             data.tagline = 'Digital QR & WhatsApp Ordering';
           }
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
-          return data;
+          const merged = { ...DEFAULT_SETTINGS, ...data };
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
+          return merged;
         }
       } catch (_) {}
     }
@@ -614,8 +627,9 @@ export const api = {
       const res = await fetch(`${API_BASE}/settings`, { signal: AbortSignal.timeout(1500) });
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
-        return data;
+        const merged = { ...DEFAULT_SETTINGS, ...data };
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
+        return merged;
       }
     } catch (_) {}
 
@@ -624,7 +638,7 @@ export const api = {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
       return DEFAULT_SETTINGS;
     }
-    const parsed = JSON.parse(data);
+    const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
     if (/wowffle/i.test(parsed.shopName || '') || /wowffle/i.test(parsed.logo || '') || parsed.logo === '/the-wowffles-logo.jpg') {
       parsed.logo = '';
       parsed.shopName = 'Gourmet Feast';
@@ -731,7 +745,7 @@ export const api = {
 
       const existing = customerMap.get(key) || {
         id: 'cust_' + (key || Math.random().toString(36).substr(2, 6)),
-        name: ord.customerName || 'Guest Diner',
+        name: ord.customerName || '',
         phone: rawPhone,
         email: ord.customerEmail || '',
         notes: '',
@@ -747,7 +761,7 @@ export const api = {
       existing.totalSpent += Number(ord.grandTotal || 0);
       existing.orders.push(ord);
 
-      if (ord.customerName && (!existing.name || existing.name === 'Customer' || existing.name === 'Guest Diner')) {
+      if (ord.customerName && !existing.name) {
         existing.name = ord.customerName;
       }
       if (ord.customerEmail && !existing.email) {
