@@ -54,6 +54,10 @@ const settingsSchema = new mongoose.Schema(
       type: String,
       default: 'gourmetfeast@upi',
     },
+    googleMapsApiKey: {
+      type: String,
+      default: '',
+    },
     isTakingOrders: {
       type: Boolean,
       default: true,

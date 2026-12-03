@@ -14,6 +14,7 @@ let inMemorySettings = {
   address: '124 Park Avenue, Food Street, City Center',
   openingHours: '11:00 AM - 11:30 PM',
   upiId: 'gourmetfeast@upi',
+  googleMapsApiKey: '',
   isTakingOrders: true,
   enableTakeaway: true,
   enableDineIn: true,

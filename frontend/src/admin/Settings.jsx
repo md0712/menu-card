@@ -19,7 +19,8 @@ import {
   ShoppingBag,
   ShieldCheck,
   Utensils,
-  Users
+  Users,
+  MapPin
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { api } from '../services/api';
@@ -42,6 +43,7 @@ export default function Settings() {
     address: '124 Park Avenue, Food Street, City Center',
     openingHours: '11:00 AM - 11:30 PM',
     upiId: 'gourmetfeast@upi',
+    googleMapsApiKey: '',
     enableTakeaway: true,
     enableDineIn: true,
     enableDelivery: true,
@@ -55,11 +57,13 @@ export default function Settings() {
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selectedTableQR, setSelectedTableQR] = useState('1');
   const [logoInputMode, setLogoInputMode] = useState('upload'); // 'upload' | 'url'
   const [clearingMock, setClearingMock] = useState(false);
   const [clearedNotice, setClearedNotice] = useState(false);
   const fileInputRef = useRef(null);
+  const isDirtyRef = useRef(false);
 
   const handleClearMockData = () => {
     if (window.confirm('Are you sure you want to purge all mock sample dishes (m1-m8), test orders, and local cache? Your real saved settings will be preserved.')) {
@@ -75,15 +79,16 @@ export default function Settings() {
     }
   };
 
-  // Sync initial form data from globalSettings
+  // Sync initial form data from globalSettings (skip overwriting while admin has unsaved edits)
   useEffect(() => {
-    if (globalSettings) {
+    if (globalSettings && !isDirtyRef.current) {
       const canonicalName = globalSettings.shopName || globalSettings.restaurantName || 'Gourmet Feast';
       setFormData({
         ...globalSettings,
         shopName: canonicalName,
         restaurantName: canonicalName,
         logo: globalSettings.logo || '',
+        googleMapsApiKey: globalSettings.googleMapsApiKey || '',
         heroBannerImage: globalSettings.heroBannerImage || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80',
         enableTakeaway: globalSettings.enableTakeaway !== false,
         enableDineIn: globalSettings.enableDineIn !== false,
@@ -176,9 +181,12 @@ export default function Settings() {
         ...formData,
         shopName: canonicalName,
         restaurantName: canonicalName,
-        logo: (formData.logo || '').trim()
+        logo: (formData.logo || '').trim(),
+        googleMapsApiKey: (formData.googleMapsApiKey || '').trim()
       };
       await updateSettings(payload);
+      isDirtyRef.current = false;
+      setHasUnsavedChanges(false);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3500);
     } catch (err) {
@@ -197,10 +205,10 @@ export default function Settings() {
   const activeShopName = formData.shopName || formData.restaurantName || 'Gourmet Feast';
 
   return (
-    <div className="min-h-screen bg-gray-50/70 pb-24 lg:pl-64">
+    <div className="min-h-screen bg-gray-50/70 pb-24 lg:pl-64 overflow-x-clip">
       <AdminNavbar title="Settings & Shop Branding" badge="Brand Config" />
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-6">
         
         {/* Success Toast Banner */}
         {savedSuccess && (
@@ -215,19 +223,47 @@ export default function Settings() {
           </div>
         )}
 
-        <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form
+          onSubmit={handleSave}
+          onChange={() => {
+            isDirtyRef.current = true;
+            if (!hasUnsavedChanges) setHasUnsavedChanges(true);
+          }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+        >
+          {/* Quick Top Save Bar for Easy Editing */}
+          <div className="lg:col-span-12 bg-white rounded-2xl border border-gray-100 shadow-xs px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  hasUnsavedChanges ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                }`}
+              />
+              <span className="font-bold text-gray-800">
+                {hasUnsavedChanges ? 'You have unsaved edits' : 'All settings synced'}
+              </span>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black shadow-sm flex items-center gap-1.5 transition-all disabled:opacity-50"
+            >
+              {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            </button>
+          </div>
           
           {/* Left Column: Shop Name & Logo Configuration */}
           <div className="lg:col-span-7 space-y-6">
             
             {/* Card 1: Order Type Management */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
-                  <ShoppingBag className="w-5 h-5 text-brand-600" />
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-gray-100">
+                <h2 className="font-black text-base text-gray-900 flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-brand-600 shrink-0" />
                   <span>Order Type Management</span>
                 </h2>
-                <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                <span className="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
                   Live Controls
                 </span>
               </div>
@@ -238,22 +274,22 @@ export default function Settings() {
 
               <div className="space-y-3">
                 {/* Takeaway Toggle */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs sm:text-sm text-gray-900">Takeaway</span>
-                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-gray-900">Takeaway</span>
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
                         Default
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Self-pickup parcel orders at counter</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Self-pickup parcel orders at counter</p>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={formData.enableTakeaway !== false}
                     onClick={() => handleToggleSetting('enableTakeaway')}
-                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
                       formData.enableTakeaway !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
                     }`}
                   >
@@ -262,17 +298,17 @@ export default function Settings() {
                 </div>
 
                 {/* Dine-in Toggle */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">Dine-in</span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Table service ordering for seated guests</p>
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">Dine-in</span>
+                    <p className="text-xs text-gray-500 mt-0.5">Table service ordering for seated guests</p>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={formData.enableDineIn !== false}
                     onClick={() => handleToggleSetting('enableDineIn')}
-                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
                       formData.enableDineIn !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
                     }`}
                   >
@@ -281,17 +317,17 @@ export default function Settings() {
                 </div>
 
                 {/* Delivery Toggle */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">Delivery</span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Home & office doorstep delivery with address</p>
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">Delivery</span>
+                    <p className="text-xs text-gray-500 mt-0.5">Home &amp; office doorstep delivery with address</p>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={formData.enableDelivery !== false}
                     onClick={() => handleToggleSetting('enableDelivery')}
-                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer ${
+                    className={`w-12 h-6.5 rounded-full p-1 transition-colors flex items-center cursor-pointer shrink-0 ${
                       formData.enableDelivery !== false ? 'bg-brand-500 justify-end' : 'bg-gray-300 justify-start'
                     }`}
                   >
@@ -302,14 +338,14 @@ export default function Settings() {
             </div>
 
             {/* Card 2: Dining Management */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
-                  <Utensils className="w-5 h-5 text-brand-600" />
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-gray-100">
+                <h2 className="font-black text-base text-gray-900 flex items-center gap-2">
+                  <Utensils className="w-5 h-5 text-brand-600 shrink-0" />
                   <span>Dining Management</span>
                 </h2>
                 <span
-                  className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                  className={`text-xs font-bold uppercase px-2.5 py-0.5 rounded-full ${
                     formData.enableDineIn !== false
                       ? 'bg-emerald-100 text-emerald-700'
                       : 'bg-rose-100 text-rose-700'
@@ -320,11 +356,11 @@ export default function Settings() {
               </div>
 
               <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                <div>
-                  <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                <div className="min-w-0 flex-1">
+                  <span className="font-bold text-sm text-gray-900 block">
                     Enable Dine-in Availability
                   </span>
-                  <p className="text-[11px] text-gray-500 mt-0.5">
+                  <p className="text-xs text-gray-500 mt-0.5">
                     {formData.enableDineIn !== false
                       ? 'Dine-in option and table selection are visible to customers.'
                       : 'Dine-in option is hidden from all customer ordering screens.'}
@@ -345,13 +381,13 @@ export default function Settings() {
             </div>
 
             {/* Card 3: Customer Details Settings */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-brand-600" />
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-gray-100">
+                <h2 className="font-black text-base text-gray-900 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-brand-600 shrink-0" />
                   <span>Customer Details Settings</span>
                 </h2>
-                <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                <span className="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
                   Login &amp; Checkout
                 </span>
               </div>
@@ -363,11 +399,11 @@ export default function Settings() {
               <div className="space-y-3">
                 {/* First-Time Mobile Prompt */}
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">
                       First-Time Mobile Login Prompt
                     </span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Ask customers for their mobile number when opening the app for the first time.
                     </p>
                   </div>
@@ -386,14 +422,14 @@ export default function Settings() {
 
                 {/* OTP Verification */}
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-brand-600" />
-                      <span className="font-extrabold text-xs sm:text-sm text-gray-900">
+                      <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
+                      <span className="font-bold text-sm text-gray-900">
                         Customer OTP Verification
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Verify customer mobile numbers using a 6-digit OTP code.
                     </p>
                   </div>
@@ -412,11 +448,11 @@ export default function Settings() {
 
                 {/* Show Name Field */}
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">
                       Show Customer Name Field
                     </span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Display the customer name field on the checkout form.
                     </p>
                   </div>
@@ -436,11 +472,11 @@ export default function Settings() {
                 {/* Make Name Mandatory */}
                 {formData.showCustomerName !== false && (
                   <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                    <div>
-                      <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-sm text-gray-900 block">
                         Require Customer Name at Checkout
                       </span>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
+                      <p className="text-xs text-gray-500 mt-0.5">
                         {formData.requireCustomerName
                           ? 'Mandatory: Customers must enter their name to place an order.'
                           : 'Optional: Customers can place orders without entering a name.'}
@@ -462,11 +498,11 @@ export default function Settings() {
 
                 {/* Make Mobile Number Mandatory */}
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">
                       Require Mobile Number at Checkout
                     </span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Require a valid 10-digit mobile number before confirming orders.
                     </p>
                   </div>
@@ -485,11 +521,11 @@ export default function Settings() {
 
                 {/* Make Delivery Address Mandatory */}
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200/80">
-                  <div>
-                    <span className="font-extrabold text-xs sm:text-sm text-gray-900 block">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm text-gray-900 block">
                       Require Delivery Address (Delivery Orders)
                     </span>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Make delivery address mandatory whenever Delivery order type is chosen.
                     </p>
                   </div>
@@ -508,19 +544,19 @@ export default function Settings() {
               </div>
             </div>
 
-            {/* Card 3: Shop Name & Logo Upload */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2">
-                  <Store className="w-5 h-5 text-brand-600" />
-                  <span>Shop Name & Brand Identity</span>
+            {/* Card 4: Shop Name & Logo Upload */}
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-5">
+              <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-gray-100">
+                <h2 className="font-black text-base text-gray-900 flex items-center gap-2">
+                  <Store className="w-5 h-5 text-brand-600 shrink-0" />
+                  <span>Shop Name &amp; Brand Identity</span>
                 </h2>
-                <span className="text-[11px] font-bold text-gray-400">Updates Everywhere</span>
+                <span className="text-xs font-bold text-gray-400">Updates Everywhere</span>
               </div>
 
               {/* Shop Name Input */}
               <div>
-                <label className="block text-xs font-black text-gray-800 mb-1.5">
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   Shop / Restaurant Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -535,16 +571,16 @@ export default function Settings() {
                     })
                   }
                   placeholder="e.g. Gourmet Feast, Royal Dine, Pizza Hub..."
-                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[46px] shadow-2xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                 />
-                <p className="text-[11px] text-gray-400 mt-1.5">
+                <p className="text-xs text-gray-500 mt-1.5">
                   This shop name will appear on the top Navbar, Customer Invoices, Table QR Standees, and the Footer.
                 </p>
               </div>
 
               {/* Tagline / Subtitle */}
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   Tagline / Slogan
                 </label>
                 <input
@@ -552,14 +588,14 @@ export default function Settings() {
                   value={formData.tagline}
                   onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
                   placeholder="e.g. Digital QR & WhatsApp Ordering"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[42px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                 />
               </div>
 
               {/* Logo / Image Configuration */}
               <div className="space-y-3 pt-2 border-t border-gray-100">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-black text-gray-800">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="block text-xs font-bold text-gray-700">
                     Shop Logo / Image
                   </label>
                   
@@ -663,7 +699,7 @@ export default function Settings() {
                             value={formData.logo}
                             onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
                             placeholder="https://example.com/logo.png"
-                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 min-h-[38px]"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                           />
                         </div>
                         {formData.logo ? (
@@ -686,10 +722,10 @@ export default function Settings() {
               <div className="pt-4 border-t border-gray-100 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <label className="block text-xs font-bold text-gray-700">
+                    <label className="block text-xs font-bold text-gray-700 mb-0.5">
                       Shop Hero Background Image
                     </label>
-                    <p className="text-[10px] text-gray-400">
+                    <p className="text-xs text-gray-500">
                       The large ambient restaurant background displayed on the customer home hero section.
                     </p>
                   </div>
@@ -716,7 +752,7 @@ export default function Settings() {
                       value={formData.heroBannerImage}
                       onChange={(e) => setFormData({ ...formData, heroBannerImage: e.target.value })}
                       placeholder="https://images.unsplash.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono min-h-[44px]"
                     />
                     <div className="flex items-center gap-2">
                       <button
@@ -728,7 +764,7 @@ export default function Settings() {
                               'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80'
                           })
                         }
-                        className="text-[11px] font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                        className="text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline"
                       >
                         Reset to Default Ambience Photo
                       </button>
@@ -739,15 +775,15 @@ export default function Settings() {
 
             </div>
 
-            {/* Card 2: Contact, Address & WhatsApp Ordering */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
-              <h2 className="font-black text-sm sm:text-base text-gray-900 flex items-center gap-2 pb-3 border-b border-gray-100">
-                <Phone className="w-5 h-5 text-emerald-600" />
-                <span>Order Dispatch & Location</span>
+            {/* Card 5: Contact, Address & WhatsApp Ordering */}
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4">
+              <h2 className="font-black text-base text-gray-900 flex items-center gap-2 pb-3 border-b border-gray-100">
+                <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>Order Dispatch &amp; Location</span>
               </h2>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   WhatsApp Order Receiving Number (with country code)
                 </label>
                 <div className="relative">
@@ -757,16 +793,16 @@ export default function Settings() {
                     value={formData.whatsappNumber}
                     onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
                     placeholder="919498501925"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:outline-none min-h-[42px]"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 mt-1">
+                <p className="text-xs text-gray-500 mt-1">
                   Kitchen order notifications and bills are sent to this WhatsApp number.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
                   Shop / Restaurant Address
                 </label>
                 <input
@@ -774,62 +810,89 @@ export default function Settings() {
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="124 Park Avenue, Food Street, City Center"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none min-h-[42px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                 />
+              </div>
+
+              <div>
+                <label className="flex items-center justify-between flex-wrap gap-2 text-xs font-bold text-gray-700 mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                    <span>Google Maps API Key (Optional)</span>
+                  </span>
+                  <a
+                    href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-brand-600 hover:underline"
+                  >
+                    Get Demo Key
+                  </a>
+                </label>
+                <input
+                  type="text"
+                  value={formData.googleMapsApiKey || ''}
+                  onChange={(e) => setFormData({ ...formData, googleMapsApiKey: e.target.value })}
+                  placeholder="Paste Google Maps API Key for embedded live order map"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Enables the embedded Google Map in Live Order Tracking without editing code files.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Opening Hours</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Opening Hours</label>
                   <input
                     type="text"
                     value={formData.openingHours}
                     onChange={(e) => setFormData({ ...formData, openingHours: e.target.value })}
                     placeholder="11:00 AM - 11:30 PM"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">UPI ID for Payments</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">UPI ID for Payments</label>
                   <input
                     type="text"
                     value={formData.upiId || ''}
                     onChange={(e) => setFormData({ ...formData, upiId: e.target.value })}
                     placeholder="shopname@upi"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-base sm:text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 xs:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Currency</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Currency</label>
                   <input
                     type="text"
                     value={formData.currencySymbol}
                     onChange={(e) => setFormData({ ...formData, currencySymbol: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-center text-base sm:text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-bold text-center text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">GST Tax (%)</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">GST Tax (%)</label>
                   <input
                     type="number"
                     value={formData.taxRate}
                     onChange={(e) => setFormData({ ...formData, taxRate: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-bold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Tables</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Tables</label>
                   <input
                     type="number"
                     value={formData.tableCount}
                     onChange={(e) => setFormData({ ...formData, tableCount: parseInt(e.target.value) || 1 })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-base sm:text-xs focus:outline-none min-h-[42px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-bold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[44px]"
                   />
                 </div>
               </div>
@@ -861,23 +924,23 @@ export default function Settings() {
           <div className="lg:col-span-5 space-y-6">
             
             {/* Table QR Standee Generator */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4">
               <div>
-                <h2 className="font-black text-sm sm:text-base text-gray-900 mb-1 flex items-center gap-2">
-                  <QrCode className="w-5 h-5 text-brand-600" />
+                <h2 className="font-black text-base text-gray-900 mb-1 flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-brand-600 shrink-0" />
                   <span>Table QR Standee</span>
                 </h2>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-gray-500">
                   Customers scan this standee to open {activeShopName} menu directly.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Select Table Number</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">Select Table Number</label>
                 <select
                   value={selectedTableQR}
                   onChange={(e) => setSelectedTableQR(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 min-h-[42px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-base sm:text-sm font-bold text-gray-800 min-h-[44px]"
                 >
                   {Array.from({ length: formData.tableCount || 20 }, (_, i) => i + 1).map((num) => (
                     <option key={num} value={num}>Table #{num}</option>
@@ -928,13 +991,13 @@ export default function Settings() {
             </div>
 
             {/* Clean Slate & Mock Data Purge */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-gray-100 shadow-xs space-y-3">
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-3">
               <div>
-                <h2 className="font-black text-sm sm:text-base text-gray-900 mb-1 flex items-center gap-2">
-                  <Database className="w-5 h-5 text-rose-500" />
-                  <span>Clean Slate & Cache Reset</span>
+                <h2 className="font-black text-base text-gray-900 mb-1 flex items-center gap-2">
+                  <Database className="w-5 h-5 text-rose-500 shrink-0" />
+                  <span>Clean Slate &amp; Cache Reset</span>
                 </h2>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-gray-500">
                   Purge legacy mock dishes (m1-m8), demo orders, and reset local storage for a fresh live menu.
                 </p>
               </div>

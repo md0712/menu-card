@@ -57,6 +57,7 @@ const DEFAULT_SETTINGS = {
   openingHours: '11:00 AM - 11:30 PM',
   isTakingOrders: true,
   upiId: 'gourmetfeast@upi',
+  googleMapsApiKey: '',
   enableTakeaway: true,
   enableDineIn: true,
   enableDelivery: true,

@@ -385,7 +385,7 @@ export default function OrderHistory() {
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {order.status !== 'completed' && order.status !== 'cancelled' && (
+                        {order.status === 'ready' && (
                           <button
                             type="button"
                             onClick={() => handleOrderCompleted(order)}
